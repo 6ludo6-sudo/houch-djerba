@@ -12,15 +12,15 @@ R.style.setProperty('--long',ENTREE+PAS*N+FIN);
 /* Les images. Fines sur grand écran, légères sur téléphone. */
 const petit=Math.min(innerWidth,innerHeight)<700||navigator.connection?.saveData,srcs=[...R.querySelectorAll('.temps-cour img')].map(i=>petit?i.dataset.m:i.dataset.g),tx=[],pret=[];
 const VS='attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
-const FS=`precision highp float;varying vec2 v;uniform sampler2D A,B,Z;uniform vec2 r,m;uniform float t,z,f,e,rel;uniform int k;
+const FS=`precision highp float;varying vec2 v;uniform sampler2D A,B,Z,Y;uniform vec2 r,m;uniform float t,z,f,e,rel;uniform int k;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(h(i),h(i+vec2(1,0)),q.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),q.x),q.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+17.;a*=.5;}return s;}
 void main(){
   float R=r.x/r.y,I=16./9.;vec2 s=R>I?vec2(1.,I/R):vec2(R/I,1.);s/=z;
   vec2 c=vec2(mix(s.x*.5,1.-s.x*.5,f),mix(s.y*.5,1.-s.y*.5,.42)),u=c+(v-.5)*s;
-  if(rel>0.){float d=texture2D(Z,vec2(u.x,1.-u.y)).r-.35;u+=m*d*rel;}else u+=m*.006;
-  vec2 w=vec2(u.x,1.-u.y);vec3 a=texture2D(A,w).rgb,b=texture2D(B,w).rgb,o;vec2 g=vec2(u.x*I,u.y);
+  vec2 ua=u,ub=u;if(rel>0.){vec2 y=vec2(u.x,1.-u.y);ua+=m*(texture2D(Z,y).r-.35)*rel;ub+=m*(texture2D(Y,y).r-.35)*rel;u=mix(ua,ub,t);}else{u+=m*.006;ua=ub=u;}
+  vec3 a=texture2D(A,vec2(ua.x,1.-ua.y)).rgb,b=texture2D(B,vec2(ub.x,1.-ub.y)).rgb,o;vec2 g=vec2(u.x*I,u.y);
   if(k==1){ // le jour se lève : le ciel d'abord, puis les murs
     float q=smoothstep(0.,1.,clamp(t*1.7-(1.-u.y)*.5-fb(g*2.)*.2,0.,1.));vec3 l=mix(a*a,b*b,q);
     l+=vec3(.28,.12,.03)*q*(1.-q)*2.*smoothstep(.2,.9,u.y);o=sqrt(max(l,0.));
@@ -41,12 +41,13 @@ void main(){
 const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(x));gl.attachShader(pr,x)};
 const pr=gl.createProgram();sh(gl.VERTEX_SHADER,VS);sh(gl.FRAGMENT_SHADER,FS);gl.linkProgram(pr);gl.useProgram(pr);
 gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(pr,0,'a');gl.vertexAttribPointer(gl.getAttribLocation(pr,'a'),2,gl.FLOAT,false,0,0);
-const U={};for(const x of['A','B','Z','r','m','t','z','f','e','rel','k'])U[x]=gl.getUniformLocation(pr,x);
-gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);gl.uniform1i(U.Z,2);
+const U={};for(const x of['A','B','Z','Y','r','m','t','z','f','e','rel','k'])U[x]=gl.getUniformLocation(pr,x);
+gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);gl.uniform1i(U.Z,2);gl.uniform1i(U.Y,4);
 function texture(i){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,i);for(const[a,b]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,a,b);return t}
 const charge=async(s,k)=>{const i=new Image;i.src=s;await i.decode();gl.activeTexture(gl.TEXTURE3);tx[k]=texture(i);pret[k]=true;sale=true};
-let relief=null;
-(async()=>{for(let k=0;k<N;k++)await charge(srcs[k],k).catch(()=>{});if(cv.dataset.relief&&!petit){const i=new Image;i.src=cv.dataset.relief;await i.decode();gl.activeTexture(gl.TEXTURE3);relief=texture(i);sale=true}})();
+/* Le relief : une carte de profondeur par époque, du blanc proche au noir lointain. */
+const reliefs=[];
+(async()=>{for(let k=0;k<N;k++)await charge(srcs[k],k).catch(()=>{});const l=R.dataset.relief?.split(' ')||[],faits={};for(const[k,s]of l.entries()){if(!faits[s]){const i=new Image;i.src=s;try{await i.decode()}catch{return}gl.activeTexture(gl.TEXTURE3);faits[s]=texture(i)}reliefs[k]=faits[s]}sale=true})();
 
 /* La porte, en fractions de l'image. */
 const P={x0:.548,x1:.606,y0:.49,y1:.755},POS=.58;let H=1,W=1,haut=64,o={x:0,y:0},zoom=12,ech=1;
@@ -75,8 +76,8 @@ function image(){
   // 2. La cour
   const q=borne((p-ENTREE)/PAS,0,N-.0001),i=Math.min(N-1,Math.floor(q+.36)),a=borne(Math.floor(q),0,N-1),t=a>=N-1?0:borne((q-a-.36)/.58);
   if(e>.8&&pret[a]){const b=Math.min(a+1,N-1);
-    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx[a]);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tx[pret[b]?b:a]);if(relief){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,relief)}
-    gl.uniform2f(U.r,cv.width,cv.height);gl.uniform2f(U.m,sx,sy);gl.uniform1f(U.t,t);gl.uniform1i(U.k,a+1);gl.uniform1f(U.rel,relief?.03:0);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx[a]);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tx[pret[b]?b:a]);const bon=reliefs.length===N;if(bon){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,reliefs[a]);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,reliefs[b])}
+    gl.uniform2f(U.r,cv.width,cv.height);gl.uniform2f(U.m,borne(sx+(bon?.7*Math.sin(q*2.6):0),-1.3,1.3),sy);gl.uniform1f(U.t,t);gl.uniform1i(U.k,a+1);gl.uniform1f(U.rel,bon?.022:0);
     gl.uniform1f(U.z,1.3-.24*rampe(p,ENTREE*.88,ENTREE+PAS)+.03*q/N);gl.uniform1f(U.f,W/H<1.2?.5+.32*Math.sin(q*1.9-.6):.5);gl.uniform1f(U.e,1);gl.drawArrays(gl.TRIANGLES,0,3)}
   const ici=e>.95?(t>.5?Math.min(a+1,N-1):a):-1;
   if(ici!==vu){vu=ici;cap.forEach((c,k)=>c.classList.toggle('la',k===ici));reperes.forEach((c,k)=>c.setAttribute('aria-pressed',k===ici));son.epoque(ici)}
