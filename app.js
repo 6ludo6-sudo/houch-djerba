@@ -41,3 +41,11 @@ lire.addEventListener('click',async()=>{
 document.getElementById('jardins').addEventListener('click',e=>{const j=e.target.dataset.j;if(j){arrete();jardin(j)}});
 new IntersectionObserver((l,o)=>{if(l[0].isIntersecting){o.disconnect();jardin('verger')}},{rootMargin:'800px'}).observe(boite.parentElement);
 }
+
+// Films : muets, en boucle, lus seulement à l'écran. Avec les animations réduites, on attend le bouton.
+for(const f of document.querySelectorAll('.film')){
+  const v=f.querySelector('video'),b=f.querySelector('button');let voulu=!calme;
+  const suit=()=>b.textContent=v.paused?'Lire':'Pause';v.addEventListener('play',suit);v.addEventListener('pause',suit);
+  b.addEventListener('click',()=>{voulu=v.paused;v.paused?v.play():v.pause()});
+  new IntersectionObserver(l=>{l[0].isIntersecting?voulu&&v.play().catch(()=>{}):v.pause()},{threshold:.35}).observe(f);
+}

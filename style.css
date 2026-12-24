@@ -104,3 +104,9 @@ output{font:400 clamp(34px,3.4vw,52px)/1 Marcellus,Georgia,serif;min-width:2.4em
 .chrono{left:12px;top:12px}.temps{left:10px;right:10px;bottom:32px}.liste button{min-height:46px}.temps button{flex:1;padding:8px 4px}
 .carte .pl:not(.on) text{opacity:var(--pl,1)}
 }
+
+/* Films, posés dès que leur fichier existe. */
+.film{position:relative;background:var(--nuit)}.film video{display:block;width:100%;max-height:calc(100svh - 64px);object-fit:cover}
+.film figcaption{position:absolute;left:0;bottom:0;background:var(--chaux);padding:16px 28px 0 var(--m);border-radius:0 5px 0 0;max-width:min(620px,90%)}.film b{display:block;font-size:clamp(28px,3vw,48px)}
+.film button{position:absolute;right:20px;bottom:20px;font:600 15px/1.2 Figtree,sans-serif;background:var(--chaux);color:inherit;border:0;border-radius:4px;min-height:44px;padding:8px 16px;cursor:pointer}
+@media(max-width:799px){.film video{aspect-ratio:4/5}.film figcaption{position:static;max-width:none;padding:16px var(--m) 26px}.film button{bottom:auto;top:12px;right:12px}}

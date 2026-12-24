@@ -30,3 +30,5 @@ nav.menu{height:52px;padding:0 6px;gap:0;justify-content:space-between}
 .menu .acc{display:none}.menu a{font-size:clamp(14px,4vw,16px);padding:12px clamp(6px,2.2vw,11px)}
 footer{grid-template-columns:1fr}
 }
+/* D'une page à l'autre : le menu reste en place, l'image fond. */
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}nav.menu{view-transition-name:menu}::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}}

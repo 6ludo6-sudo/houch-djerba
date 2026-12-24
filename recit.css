@@ -41,3 +41,11 @@
 .vif .son{right:10px;top:10px;padding:8px 10px}.son span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media(max-height:520px){.dock img{display:none}.dock,.vif .dock{height:44px}.vif .facade{bottom:44px}}
+
+/* La maquette : même plateau, mêmes boutons que le récit. */
+.maquette:not(.vif){display:none}
+.maquette .plateau{background:#e7e1d5;cursor:grab;touch-action:pan-y}.maquette .plateau:active{cursor:grabbing}
+.maquette .temps-cour{pointer-events:none}.maquette .la{pointer-events:auto}
+.noms{position:absolute;inset:0;opacity:0;pointer-events:none}.noms:not([inert]) a{pointer-events:auto}
+.noms a{position:absolute;left:0;top:0;background:#fff;color:var(--bleu);text-decoration:none;font:600 14px/1.2 Figtree,sans-serif;padding:8px 13px;border-radius:99px;white-space:nowrap;box-shadow:0 2px 12px #0003}.noms a:hover{background:var(--bleu);color:#fff}.noms a[hidden]{display:none}
+@media(max-width:799px){.noms a{font-size:12px;padding:7px 9px}.maquette .son span{position:static;width:auto;height:auto;clip-path:none}}
