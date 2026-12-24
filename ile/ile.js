@@ -1,13 +1,13 @@
 // Une seule carte : on déplace le cadre, les traits et les noms gardent leur taille à l'écran.
 const c=document.getElementById('carte'),pts=document.getElementById('pts'),ch=document.getElementById('chrono'),lent=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const TOUT=[-2423,-1390,3500,3480],COTE=[-330,-540,1210,900];
+const TOUT=[-2785,-1221,3500,3480],COTE=[-640,-360,1230,860];
 let vb=TOUT,anim=0,route=0;
 const E=(n,a,t)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;return e};
 const point=(cls,nom,x,y,dx,anc,on)=>{const g=E('g',{class:'pt '+cls});g.dataset.x=x;g.dataset.y=y;g.append(E('circle',{r:cls==='pl'?8:6}),E('text',{x:dx,y:5,'text-anchor':anc},nom));if(on)g.addEventListener('click',on);pts.append(g);return g};
-const plages=ILE.pl.map((p,i)=>point('pl',p[0],p[2],p[3],i?14:-14,i?'start':'end',()=>plage(i)));
-const villes=ILE.vi.map((p,i)=>point('vi',p[0].split(',')[0],p[2],p[3],p[0]==='Ajim, le bac'?-2:12,p[0]==='Ajim, le bac'?'middle':'start',()=>ville(i)));
+const plages=ILE.pl.map((p,i)=>point('pl',p[0],p[2],p[3],14,'start',()=>plage(i)));
+const villes=ILE.vi.map((p,i)=>point('vi',p[0].split(',')[0],p[2],p[3],p[0]==='Ajim, le bac'?-2:i===2?-12:12,p[0]==='Ajim, le bac'?'middle':i===2?'end':'start',()=>ville(i)));
 villes.at(-1).querySelector('text').setAttribute('y',24);
-point('mi','Midoun',0,0,-13,'end');
+point('mi','Résidence Dorra',0,0,-13,'end');
 const velo=E('g',{class:'velo'});velo.append(E('circle',{r:15}),E('path',{d:'M-9 3a4 4 0 1 0 .1 0M9 3a4 4 0 1 0 .1 0M-9 7l4-9h9l5 9M-5-2l5 9 4-9-2-4h3M-7-5h4'}));pts.append(velo);
 function cadre(v){
   vb=v;c.style.setProperty('--pl',v[2]>2000?0:1);const b=c.getBoundingClientRect(),u=1/Math.max(b.width/v[2],b.height/v[3]);
