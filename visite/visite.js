@@ -1,12 +1,13 @@
 const V=p=>window.VER?.[p]?p+'?v='+VER[p]:p;
 {
 const $=i=>document.getElementById(i),R=Math.PI/180,cv=$('c'),v=$('view'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const NOTE={hier:'Imaginée bien entretenue, sans photo d’époque.',aujourdhui:'D’après les plans de 2015 et les photos.',A:'Réparer, sans rien percer.',B:'Une maison prête pour janvier comme pour août.',C:'Une aile neuve pour réunir tout le monde.'};
+const NOTE={hier:'Imaginée bien entretenue, sans photo d’époque.',aujourdhui:'D’après les plans de 2015 et les photos.',A:'La maison retrouvée : réparer, sans rien percer.',B:'Vivre toute l’année, en janvier comme en août.',C:'La ghorfa : une aile neuve pour tout le monde.'};
 const wrap=a=>((a+180)%360+360)%360-180,ease=x=>x*x*(3-2*x),esc=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
 const Q=new URLSearchParams(location.search),ALIAS={C_patio:'patio',C_aile:'aile',C_bassin:'bassin'};
 let e=MAISON[Q.get('e')]?Q.get('e'):'aujourdhui',L=MAISON[e].lieux;
+const ouvert=l=>!!(l&&(l.img||l.fixe)),COURTS={hier:'Hier',aujourdhui:'Aujourd’hui',A:'Projet A',B:'Projet B',C:'Projet C'},LONG={hier:'Hier',aujourdhui:'Aujourd’hui',A:'La maison retrouvée',B:'Vivre toute l’année',C:'La ghorfa'};
 const a360=(ver,r)=>!!MAISON[ver].lieux[r]?.img,premier=ver=>['patio','porte_bleue'].find(r=>a360(ver,r))||Object.keys(MAISON[ver].lieux).find(r=>a360(ver,r)||MAISON[ver].lieux[r].fixe);
-let r=ALIAS[Q.get('p')]||Q.get('p');if(!L[r])r=premier(e);
+let r=ALIAS[Q.get('p')]||Q.get('p');if(!ouvert(L[r]))r=premier(e);
 // vue : la version et le lieu de l'image à 360° affichée. fiche : on regarde une image fixe ou une pièce à venir.
 let vue=null,fiche=false,nv=0,yaw=0,pitch=0,z=1,zA=1,pA=0,mix=1,vy=0,busy=0,moved=false,dirty=true,cmp=false,cut=.5,marche=null,passe=[],tire=false;
 
@@ -19,7 +20,7 @@ function sorties(ver,de){
     const vu=new Set([de,d.vers]);let f=[d.vers],ok=[];
     if(a360(ver,d.vers))ok=[d.vers];
     else while(f.length&&!ok.length){const n=[];for(const k of f)for(const s of suite(k))if(!vu.has(s.vers)){vu.add(s.vers);n.push(s.vers)}ok=n.filter(k=>a360(ver,k));f=n}
-    if(!a360(ver,d.vers))ok=ok.length&&!M.lieux[d.vers].fixe?ok:[d.vers,...ok];
+    if(M.lieux[d.vers].fixe)ok=[d.vers,...ok];
     ok.forEach((k,i)=>out.push({vers:k,ang:wrap(ang),haut:2-i*11}));
   }
   return out;
@@ -92,12 +93,15 @@ demarrer=()=>requestAnimationFrame(function frame(now){
     gl.uniform2f(U.s,bx*z,by*z);gl.uniform2f(U.sa,bx*za,by*za);
     gl.uniform1f(U.y,yaw*R);gl.uniform1f(U.ya,(yaw+yawA)*R);gl.uniform1f(U.p,pitch*R);gl.uniform1f(U.pa,(cmp?pitch:pA)*R);gl.uniform1f(U.m,ease(mix));gl.uniform1f(U.d,cmp?cut*2-1:-2);
     gl.drawArrays(gl.TRIANGLES,0,3);
-    const dv=devant(),B=$('portes').children;
+    const dv=devant(),B=$('portes').children,pl=$('plan'),po=[];
     for(let i=0;i<B.length;i++){const s=S[i],b=B[i];if(!s)continue;
       const o=(s.ang-yaw)*R,l=s.haut*R,x=Math.cos(l)*Math.sin(o),y=Math.sin(l),k=Math.cos(l)*Math.cos(o),c=Math.cos(pitch*R),n=Math.sin(pitch*R),Y=y*c-k*n,Z=k*c+y*n;
       const lon=Math.atan2(x,Z),X=2*Math.tan(lon/2)/(bx*z),V=2/(1+Math.cos(lon))*Y/Math.hypot(x,Z)/(by*z),ok=Math.abs(lon)<2&&Math.abs(X)<.97&&Math.abs(V)<1&&!(marche&&marche.dy)&&!fiche;
       b.hidden=!ok;b.classList.toggle('vers',s===dv);
-      if(ok)b.style.transform=`translate(${(X+1)*w/2}px,${(1-V)*h/2}px) translate(-50%,-50%)`}
+      if(ok){const bw=b.offsetWidth/2+8;let px=Math.max(bw,Math.min(w-bw,(X+1)*w/2)),py=(1-V)*h/2;
+        for(const[qx,qy,qw]of po)if(Math.abs(px-qx)<bw+qw&&Math.abs(py-qy)<50)py=qy-52;
+        if(!cmp&&px+bw>pl.offsetLeft&&py+24>pl.offsetTop&&py-24<pl.offsetTop+pl.offsetHeight)px=pl.offsetLeft-bw;
+        po.push([px,py,bw]);b.style.transform=`translate(${px}px,${py}px) translate(-50%,-50%)`}}
     regard();
   }
   requestAnimationFrame(frame);
@@ -106,7 +110,7 @@ demarrer=()=>requestAnimationFrame(function frame(now){
 
 /* Aller quelque part : vue à 360°, image fixe ou pièce à venir */
 async function aller(lieu,{ver=e,n=0,porte,retour,garde}={}){
-  const l=MAISON[ver].lieux[lieu];if(!l)return;
+  const l=MAISON[ver].lieux[lieu];if(!ouvert(l))return;
   if(cmp)comparerOn(false);
   if(l.img){
     const w=l.vues[n]||l.vues[0];
@@ -115,7 +119,7 @@ async function aller(lieu,{ver=e,n=0,porte,retour,garde}={}){
   }else{
     busy++;marche=null;fiche=true;$('load').hidden=true;
     const f=$('fiche');f.hidden=true;
-    f.innerHTML=(l.fixe?`<img src="${V(`fixe/${l.fixe}`)}" alt="${esc(l.nom)}">`:`<div class="bleu">${dessinBleu(ver,lieu)}</div>`)+`<button id="retour">${vue?'Revenir : '+esc(MAISON[vue.ver].lieux[vue.lieu].nom).toLowerCase():'Voir le patio'}</button>`;
+    f.innerHTML=`<img src="${V(`fixe/${l.fixe}`)}" alt="${esc(l.nom)}">`+`<button id="retour">${vue?'Revenir : '+esc(MAISON[vue.ver].lieux[vue.lieu].nom).toLowerCase():'Voir le patio'}</button>`;
     f.hidden=false;
   }
   if(!retour&&(lieu!==r||ver!==e))passe.push([e,r]);
@@ -132,18 +136,19 @@ function version(ne){
 const memePoint=()=>{const a=MAISON.aujourdhui.lieux[r],b=L[r];return e!=='aujourdhui'&&a?.img&&b?.img&&a.pos.join()===b.pos.join()&&a.cap===b.cap};
 // Depuis aujourd'hui, comparer ouvre le premier projet qui a la même pièce au même endroit.
 const rival=()=>['B','A','C'].find(k=>{const a=L[r],b=MAISON[k]?.lieux[r];return a?.img&&b?.img&&a.pos.join()===b.pos.join()});
-let avant=null,vol=0;
+let avant=null,vol=0,venu=null;
 function comparerOn(on){
   cmp=on;cancelAnimationFrame(vol);$('cmp').hidden=!on;document.body.classList.toggle('compare',on);$('comparer').textContent=on?'Fermer':'Comparer';$('comparer').setAttribute('aria-pressed',on);
   $('titre').lastElementChild.textContent=on?'Glisse le curseur. Tourne la vue pour regarder autour.':NOTE[e];
   if(!on&&avant){z=avant;avant=null}
   dirty=true}
 async function comparer(){
-  if(cmp)return comparerOn(false);
-  if(e==='aujourdhui'||e==='hier'){const k=rival();if(!k)return;await aller(r,{ver:k,garde:true})}
+  // En fermant, on se retrouve là d'où l'on venait.
+  if(cmp){comparerOn(false);if(venu)version(venu);venu=null;return}
+  venu=null;if(e==='aujourdhui'){const k=rival();if(!k)return;await aller(r,{ver:k,garde:true,retour:true});venu='aujourdhui'}
   if(!memePoint())return;
   try{if(!await charger())return}catch{return}
-  $('ed').innerHTML=`<b>Projet ${e}</b><span>${esc(MAISON[e].nom)}</span>`;avant=z;
+  $('ed').innerHTML=e==='hier'?'<b>Hier</b><span>Époque imaginée</span>':`<b>Projet ${e}</b><span>${esc(LONG[e])}</span>`;avant=z;
   // On se place là où la pièce se comprend d'un coup, avec un champ large.
   const c=L[r].cmp||[yaw,pitch,1.35];marche=null;vy=0;yaw=c[0];pitch=c[1];z=c[2];
   comparerOn(true);moved=true;coupe(still?.5:.98);
@@ -158,14 +163,14 @@ function coupe(x){cut=Math.max(.02,Math.min(.98,x));$('cote').style.left=cut*100
 /* Plan : x va vers le sud, y vers l'est. L'est est en haut, l'entrée à droite. */
 const MURS=[[0,0],[15.08,0],[15.25,10.34],[11.94,10.34],[11.94,17.3],[8.63,17.3],[8.63,13],[-.16,13]],ptsv=p=>p.map(([x,y])=>`${x},${-y}`).join(' ');
 const centre=p=>{let a=0,x=0,y=0;p.forEach(([x0,y0],i)=>{const[x1,y1]=p[(i+1)%p.length],k=x0*y1-x1*y0;a+=k;x+=(x0+x1)*k;y+=(y0+y1)*k});return[x/3/a,y/3/a]};
-const COURT={porte_bleue:'Dehors',entree:'Entrée',patio:'Patio',salon:'Salon',chambre1:'Chambre 1',chambre2:'Ch. 2',chambre0:'Ch. 0',cuisine:'Cuisine',eau:'Eau',aile:'Aile neuve',bassin:'Bassin',ghorfa:'Ghorfa',galerie:'Galerie'};
+const COURT={porte_bleue:'Dehors',entree:'Entrée',patio:'Patio',salon:'Salon',chambre1:'Chambre 1',chambre2:'Ch. 2',chambre0:'Petite',cuisine:'Cuisine',eau:'Eau',aile:'Aile neuve',bassin:'Bassin',ghorfa:'Ghorfa',galerie:'Galerie'};
 const etat=l=>l.img?'':l.fixe?'fixe':'av';
 function dessiner(){
   const c=e==='C',box=c?[-10.4,-17.8,31.7,29.7]:[-.9,-17.8,22,18.4];
   const O=['porte_bleue','bassin'];
   $('dessin').innerHTML=`<svg viewBox="${box.join(' ')}" role="group" aria-label="Plan de la maison"><defs><pattern id="hach" width=".5" height=".5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".5" height=".5" fill="#fff"/><rect width=".12" height=".5" fill="#b9b2a2"/></pattern></defs>`
   +`<polygon class="mur" points="${ptsv(MURS)}"/>`+(c?`<polygon class="mur" points="${ptsv([[1.5,-1.3],[1.5,-10.5],[9.34,-10.5],[9.34,-6.6],[9.4,-6.6],[13.5,-6.6],[13.5,-2.5],[9.34,-2.5],[9.34,-1.3],[5.9,-1.3],[5.9,.2],[3.95,.2],[3.95,-1.3]])}"/>`:'')
-  +Object.entries(L).map(([k,l])=>`<polygon class="p ${etat(l)} ${O.includes(k)?'dehors':''} ${k===r?'ici':''}" data-l="${k}" points="${ptsv(l.pol)}" tabindex="0" role="button" aria-label="${esc(l.nom)}${l.img?'':l.fixe?', en image':', à venir'}"/>`).join('')
+  +Object.entries(L).map(([k,l])=>`<polygon class="p ${etat(l)} ${O.includes(k)?'dehors':''} ${k===r?'ici':''}" points="${ptsv(l.pol)}"${ouvert(l)?` data-l="${k}" tabindex="0" role="button" aria-label="${esc(l.nom)}${l.img?'':', en image'}"`:''}/>`).join('')
   +MAISON[e].portes.filter(d=>L[d[0]]&&L[d[1]]&&d[1]!=='galerie'&&d[1]!=='bassin'&&d[1]!=='ghorfa').map(([a,b,x,y])=>{const vert=(a==='entree'&&(b==='salon'||b==='chambre0'))||b==='eau'||b==='chambre1'||b==='aile';return`<rect class="sol" pointer-events="none" x="${x-(vert?.45:.33)}" y="${-y-(vert?(b==='aile'?.75:.36):.45)}" width="${vert?.9:.66}" height="${vert?(b==='aile'?1.5:.72):.9}"/>`}).join('')
   +`<g id="moi"></g>`
   +Object.entries(L).map(([k,l])=>{let[x,y]=centre(l.pol);if(k==='salon'){x=12.7;y=2.6}const t=k==='cuisine'||k==='eau'||k==='chambre2'?` transform="rotate(-90 ${x} ${-y})"`:'';if(k===r&&l.img)return'';const n=e==='C'&&k==='cuisine'?'Suite':e==='C'&&k==='chambre0'?'Lits clos':COURT[k];return`<text class="nom ${k===r?'ici':''} ${etat(l)}" x="${x}" y="${-y+.25}"${t}>${n}</text>`}).join('')+'</svg>';
@@ -176,39 +181,37 @@ function regard(){
   const h=(yaw+l.cap+10)*R,[x,y]=l.pos,p=o=>`${x-Math.cos(h+o)*3.4},${-(y+Math.sin(h+o)*3.4)}`;
   g.innerHTML=`<path class="cone" d="M${x},${-y} L${p(-.5)} A3.4,3.4 0 0 1 ${p(.5)}Z"/><circle class="pt" cx="${x}" cy="${-y}" r=".5"/>`;
 }
-function cadre(p){const X=p.map(a=>a[0]),Y=p.map(a=>-a[1]),x=Math.min(...X),y=Math.min(...Y);return[x,y,Math.max(...X)-x,Math.max(...Y)-y]}
-function dessinBleu(ver,k){
-  const M=MAISON[ver].lieux,c=cadre(Object.values(M).flatMap(l=>l.pol)),m=.3;
-  return`<svg viewBox="${c[0]-m} ${c[1]-m} ${c[2]+2*m} ${c[3]+2*m}" aria-hidden="true">${Object.values(M).map(l=>`<polygon class="fond" points="${ptsv(l.pol)}"/>`).join('')}<polygon class="la" points="${ptsv(M[k].pol)}"/></svg>`;
-}
 
 function ui(){
   S=L[r].img?sorties(e,r):[];
-  $('versions').innerHTML=Object.entries(MAISON).map(([k,m])=>`<button data-v="${k}" aria-pressed="${k===e}">${esc(m.nom)}</button>`).join('');
+  $('versions').innerHTML=Object.entries(MAISON).map(([k,m])=>`<button data-v="${k}" aria-pressed="${k===e}" aria-label="${k.length>1?LONG[k]:COURTS[k]+', '+LONG[k]}"><b>${COURTS[k]}</b>${k.length>1?'':`<span>${LONG[k]}</span>`}</button>`).join('');
   const on=$('versions').querySelector('[aria-pressed=true]');$('versions').scrollLeft=on.offsetLeft-$('versions').offsetLeft-40;
-  $('portes').innerHTML=S.map((s,i)=>{const l=L[s.vers];return`<button data-porte="${i}" class="${l.img?'':'av'}" hidden>${esc(l.nom)}${l.img?'':l.fixe?', en image':', à venir'}</button>`}).join('');
+  $('portes').innerHTML=S.map((s,i)=>{const l=L[s.vers];return`<button data-porte="${i}" class="${l.img?'':'av'}" hidden>${esc(l.nom)}${l.img?'':', en image'}</button>`}).join('');
   const B=[],ent=Object.entries(L);
   for(const[k,l]of ent)if(l.img)l.vues.forEach((w,i)=>B.push([k,i,w.n,`<img src="${V(`vig/${w.t}`)}" alt="" width="320" height="200">`]));
   for(const[k,l]of ent)if(!l.img&&l.fixe)B.push([k,0,l.nom,`<img src="${V(`vig/${l.fixe}`)}" alt="" width="320" height="200"><em>Image</em>`]);
-  for(const[k,l]of ent)if(!l.img&&!l.fixe){const c=cadre(l.pol);B.push([k,0,l.nom,`<svg viewBox="${c.join(' ')}" aria-hidden="true"><polygon points="${ptsv(l.pol)}"/></svg><em>À venir</em>`])}
-  $('bande').innerHTML=B.map(([k,i,n,x])=>`<button data-l="${k}" data-n="${i}" aria-current="${k===r&&i===nv}"><i>${x}</i><span>${esc(n)}</span></button>`).join('');
+  const av=e==='hier'?[]:ent.filter(([,l])=>!ouvert(l)).map(([,l])=>l.nom.replace(/^L[ae] /,x=>x.toLowerCase()).replace(/^L’/,'l’').replace(/^Les /,'les '));
+  $('bande').innerHTML=B.map(([k,i,n,x])=>`<button data-l="${k}" data-n="${i}" aria-current="${k===r&&i===nv}"><i>${x}</i><span>${esc(n)}</span></button>`).join('')+(av.length?`<p>Bientôt : ${esc(av.join(', '))}.</p>`:'');
   const b=$('bande'),c=b.querySelector('[aria-current=true]');if(c)b.scrollTo({left:c.offsetLeft-b.clientWidth/2+c.clientWidth/2,behavior:still||!vue?'auto':'smooth'});
   $('titre').firstElementChild.textContent=L[r].nom;
-  $('titre').lastElementChild.textContent=L[r].img?NOTE[e]:L[r].fixe?'Une image, avant la visite à 360°.':'Cette pièce ouvre bientôt. Reviens la voir.';
-  document.body.classList.toggle('enfiche',fiche);$('comparer').hidden=fiche||!(memePoint()||((e==='aujourdhui'||e==='hier')&&rival()));
+  $('titre').lastElementChild.textContent=L[r].img?NOTE[e]:'Une image, avant la visite à 360°.';
+  document.body.classList.toggle('enfiche',fiche);$('comparer').hidden=fiche||!(memePoint()||(e==='aujourdhui'&&rival()));
+  for(const b of $('aide').children)if(b.dataset.k==='h')b.hidden=!S.length;else if(b.dataset.k==='b')b.hidden=!passe.length;
   dessiner();regard();dirty=true;
 }
 
 /* Commandes */
 const devant=()=>[...S].sort((a,b)=>Math.abs(wrap(a.ang-yaw))+(L[a.vers].img?0:8)-Math.abs(wrap(b.ang-yaw))-(L[b.vers].img?0:8))[0];
+const tourne=a=>{if(marche)return;if(still){yaw+=a;dirty=true}else vy=a*.07};
 const revenir=()=>{const q=passe.pop();if(q)aller(q[1],{ver:q[0],retour:true});else if(fiche)aller(premier(e),{retour:true})};
 const petit=()=>$('plan').classList.contains('grand');
 const plan=on=>{$('plan').classList.toggle('grand',on);$('agr').setAttribute('aria-expanded',on);$('agr').setAttribute('aria-label',on?'Réduire le plan':'Agrandir le plan')};
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-v],[data-l],[data-porte],#comparer,#retour,#agr,#eg,#ed');
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-v],[data-l],[data-porte],[data-k],#comparer,#retour,#agr,#eg,#ed');
   if(!b){if(petit()&&!ev.target.closest('#plan'))plan(false);return}
   if(b.id==='agr')return plan(!petit());
   moved=true;
   if(b.id==='eg'||b.id==='ed')glisse([[still?1:700,b.id==='eg'?.98:.02]]);else if(b.id==='comparer')comparer();else if(b.id==='retour')fiche&&vue?aller(vue.lieu,{ver:vue.ver,retour:true}):aller('patio');
+  else if(b.dataset.k){const k=b.dataset.k;if(k==='g'||k==='d')tourne(k==='g'?-40:40);else if(k==='h'){const s=devant();if(s)aller(s.vers,{porte:s.ang})}else revenir()}
   else if(b.dataset.v)version(b.dataset.v);
   else if(b.dataset.porte){const s=S[b.dataset.porte];aller(s.vers,{porte:s.ang})}
   else{plan(false);aller(b.dataset.l,{n:+(b.dataset.n||0),porte:versPorte(b.dataset.l)})}
@@ -221,7 +224,7 @@ for(const x of['pointerup','pointercancel'])co.addEventListener(x,()=>tire=false
 co.addEventListener('keydown',ev=>{const k={ArrowLeft:-.04,ArrowRight:.04}[ev.key];if(k){ev.preventDefault();ev.stopPropagation();tire=true;coupe(cut+k);tire=false}});
 const pt=new Map;let pinch=0;
 const clamp=()=>{pitch=Math.max(-75,Math.min(75,pitch));z=Math.max(.35,Math.min(1.7,z));dirty=true};
-v.addEventListener('pointerdown',ev=>{if(fiche||ev.target.closest('button,#plan'))return;v.setPointerCapture(ev.pointerId);pt.set(ev.pointerId,[ev.clientX,ev.clientY]);pinch=0;vy=0;moved=true;$('aide').style.opacity=0});
+v.addEventListener('pointerdown',ev=>{if(fiche||ev.target.closest('button,#plan'))return;v.setPointerCapture(ev.pointerId);pt.set(ev.pointerId,[ev.clientX,ev.clientY]);pinch=0;vy=0;moved=true});
 v.addEventListener('pointermove',ev=>{const o=pt.get(ev.pointerId);if(!o)return;const k=150*z/Math.max(v.clientWidth,v.clientHeight);
   if(pt.size===1){vy=-(ev.clientX-o[0])*k;yaw+=vy;pitch+=(ev.clientY-o[1])*k}
   pt.set(ev.pointerId,[ev.clientX,ev.clientY]);

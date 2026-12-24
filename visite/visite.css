@@ -17,7 +17,6 @@ canvas{position:absolute;width:100%;height:100%;display:block}
 #titre{position:absolute;left:20px;bottom:20px;background:var(--chaux);padding:14px 22px 15px;border-radius:4px;text-wrap:balance;max-width:min(400px,calc(100% - 40px));pointer-events:none}
 #titre h1{font:400 32px/1.05 Marcellus,Georgia,serif;margin:0}
 #titre p{margin:5px 0 0}
-#aide{position:absolute;left:20px;top:16px;margin:0;background:var(--chaux);border-radius:4px;padding:9px 14px;font-size:14px;pointer-events:none;transition:opacity .6s}
 kbd{font:600 13px Figtree,sans-serif;border:1px solid #b9ad97;border-radius:3px;padding:1px 6px;margin:0 3px 0 0}
 kbd:not(:first-child){margin-left:10px}kbd:nth-child(2){margin-left:0}
 #load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--chaux);padding:12px 20px;border-radius:4px}
@@ -37,6 +36,10 @@ kbd:not(:first-child){margin-left:10px}kbd:nth-child(2){margin-left:0}
 .enfiche #aide,.compare #aide,.compare #plan,.compare #portes{display:none}
 .compare #titre{max-width:none}
 
+#aide{position:absolute;left:20px;top:20px;display:flex;gap:4px;background:var(--chaux);border-radius:4px;padding:4px}
+#aide button{font:600 14px/1.2 Figtree,sans-serif;color:inherit;background:none;border:0;border-radius:3px;min-height:40px;padding:6px 12px;cursor:pointer;white-space:nowrap}#aide button:hover{background:#e7e5df}#aide button[hidden]{display:none}
+#versions span{margin-left:.45em;font-weight:500}
+#bande p{flex:0 0 230px;margin:0;align-self:center;font-size:14.5px;line-height:1.4;padding:0 12px}
 #plan{position:absolute;right:20px;bottom:20px;width:clamp(230px,23vw,340px);background:var(--chaux);border-radius:4px;padding:10px;cursor:default}
 #agr{display:none}
 #dessin svg{display:block;width:100%;height:auto;overflow:visible}
@@ -55,10 +58,6 @@ kbd:not(:first-child){margin-left:10px}kbd:nth-child(2){margin-left:0}
 @keyframes vient{from{opacity:0}}
 #fiche img{width:100%;height:100%;object-fit:cover;display:block;animation:lent 14s ease-out both}
 @keyframes lent{from{transform:scale(1.07)}}
-#fiche .bleu{position:absolute;inset:9% 34% 9% 26%;display:grid;place-items:center}
-#fiche .bleu svg{width:100%;height:100%}
-#fiche .bleu .fond{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:.07}
-#fiche .bleu .la{fill:#fff;stroke:#fff;stroke-width:.14;stroke-dasharray:60;animation:trace 1.8s ease-out both}
 @keyframes trace{from{stroke-dashoffset:60;fill:#fff0}}
 #retour{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:#fff;color:var(--bleu);border:0;border-radius:99px;min-height:44px;padding:8px 20px;box-shadow:0 2px 14px #0004;white-space:nowrap}
 
@@ -74,19 +73,20 @@ kbd:not(:first-child){margin-left:10px}kbd:nth-child(2){margin-left:0}
 #bande svg polygon{fill:#ffffff1f;stroke:#fff;stroke-width:.14}
 
 @media(max-width:799px){
-header{flex-wrap:wrap;gap:0 10px;padding:4px 14px 6px}
-#comparer{padding:8px 14px}
 #aide{display:none}
+header{flex-wrap:wrap;gap:0 10px;padding:4px 14px 6px}
+#versions{flex:1 1 100%;overflow:visible}#versions button{flex:1 1 auto;padding:8px 2px;font-size:14px}#versions span{display:none}
+#ecran{position:relative}#comparer{position:absolute;left:12px;top:calc(100% + 12px);z-index:2;box-shadow:0 2px 14px #0004}.compare #comparer{left:50%;transform:translateX(-50%);padding:8px 16px}
+header{position:relative}
 #titre{left:12px;bottom:12px;padding:9px 14px 10px;max-width:calc(100% - 24px)}#titre h1{font-size:23px}#titre p{font-size:14px;margin-top:3px}
 #plan{right:12px;top:12px;bottom:auto;width:118px;padding:6px;transition:width .25s}
 #agr{display:block;position:absolute;inset:0;z-index:1;width:100%;background:none;border:0}
 #plan:not(.grand) .nom{display:none}
 #plan.grand{width:calc(100% - 24px);z-index:3;box-shadow:0 6px 40px #0006;padding:12px}
 #plan.grand #agr{inset:auto;right:8px;top:8px;width:44px;height:44px;border-radius:50%;background:var(--encre) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' stroke='%23fff' stroke-width='3'%3E%3Cpath d='M15 15l14 14M29 15L15 29'/%3E%3C/svg%3E")}
-#fiche .bleu{inset:26% 8% 20%}
 #retour{left:12px;transform:none;top:12px}
 #bande{padding:10px 14px;gap:8px}#bande button{width:116px;font-size:13px}
-#eg,#ed{top:12px;padding:7px 12px 8px}#eg{left:12px}#ed{right:12px}#eg b,#ed b{font-size:16px}#eg span,#ed span{font-size:13px}
+#eg,#ed{top:12px;padding:7px 12px 8px}#eg{left:12px}#ed{right:12px}#eg b,#ed b{font-size:16px}#eg span,#ed span{display:none}
 }
 @media(max-height:560px){#bande i{display:none}#bande button{width:auto;min-height:36px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
