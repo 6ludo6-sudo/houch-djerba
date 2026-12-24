@@ -44,7 +44,7 @@
 
 /* La maquette : même plateau, mêmes boutons que le récit. */
 .maquette:not(.vif){display:none}
-.maquette .plateau{background:#e7e1d5;cursor:grab;touch-action:pan-y}.maquette .plateau:active{cursor:grabbing}
+.maquette .plateau{background:#ece8df;cursor:grab;touch-action:pan-y}.maquette .plateau:active{cursor:grabbing}
 .maquette .temps-cour{pointer-events:none}.maquette .la{pointer-events:auto}
 .noms{position:absolute;inset:0;opacity:0;pointer-events:none}.noms:not([inert]) a{pointer-events:auto}
 .noms a{position:absolute;left:0;top:0;background:#fff;color:var(--bleu);text-decoration:none;font:600 14px/1.2 Figtree,sans-serif;padding:8px 13px;border-radius:99px;white-space:nowrap;box-shadow:0 2px 12px #0003}.noms a:hover{background:var(--bleu);color:#fff}.noms a[hidden]{display:none}
