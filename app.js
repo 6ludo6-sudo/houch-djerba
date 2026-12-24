@@ -1,24 +1,5 @@
 window.VER={"img/ombre_2035-2000.jpg":"3220f43a","img/ombre_2035-900.jpg":"2d754538","img/ombre_2050-2000.jpg":"de6d0e73","img/ombre_2050-900.jpg":"9a0780cf","img/sec_2035-2000.jpg":"a467750c","img/sec_2035-900.jpg":"cc36a464","img/sec_2050-2000.jpg":"34212a2c","img/sec_2050-900.jpg":"92e6f141","img/verger_2027-2000.jpg":"1f21f491","img/verger_2027-900.jpg":"e4bdf435","img/verger_2035-2000.jpg":"cfafa373","img/verger_2035-900.jpg":"60caf541","img/verger_2050-2000.jpg":"3069b098","img/verger_2050-900.jpg":"22b0fd48","img/verger_pied-2000.jpg":"fafdf378","img/verger_pied-900.jpg":"eaf924ab"};
 const V=p=>window.VER?.[p]?p+'?v='+VER[p]:p;
-if(document.getElementById('seuil')){
-const img=document.getElementById('nuit'),porte=document.getElementById('porte'),seuil=document.getElementById('seuil');
-// Position de la porte ouverte dans l'image, en fractions de sa largeur et de sa hauteur.
-const P={x0:.548,x1:.606,y0:.49,y1:.755},POS=.58;
-function placer(){
-  const w=seuil.clientWidth,h=seuil.clientHeight,k=Math.max(w/16,h/9),W=16*k,H=9*k,l=(w-W)*POS,t=(h-H)/2;
-  Object.assign(porte.style,{left:l+P.x0*W+'px',top:t+P.y0*H+'px',width:(P.x1-P.x0)*W+'px',height:(P.y1-P.y0)*H+'px'});
-  img.style.transformOrigin=`${l+(P.x0+P.x1)/2*W}px ${t+(P.y0+P.y1)/2*H}px`;
-}
-placer();addEventListener('resize',placer);
-// On avance vers la porte avant d'ouvrir la visite.
-porte.addEventListener('click',e=>{
-  if(e.metaKey||e.ctrlKey||e.shiftKey||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  e.preventDefault();seuil.classList.add('entre');img.style.transform='scale(9)';
-  setTimeout(()=>location.href=porte.href,1000);
-});
-addEventListener('pageshow',()=>{seuil.classList.remove('entre');img.style.transform=''});
-}
-
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Avant, après : un balayage à la première apparition, puis la main au visiteur.
 const vu=new IntersectionObserver(l=>{for(const x of l)if(x.isIntersecting){vu.unobserve(x.target);x.target.joue()}},{threshold:.6});

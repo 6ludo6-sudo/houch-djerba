@@ -1,0 +1,43 @@
+/* Le récit. Sans script : la façade, puis les images de la cour l'une sous l'autre. */
+.plateau{position:relative;display:flex;flex-direction:column}
+.facade{position:relative;order:-1;height:calc(100svh - 188px);min-height:360px;overflow:hidden;background:var(--nuit)}
+.facade img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:58% 50%}
+.titre{position:absolute;left:var(--m);right:var(--m);top:clamp(16px,3.4vh,60px);color:var(--nuit)}
+.titre h1{font-size:clamp(60px,min(13vw,17svh),210px);letter-spacing:-.02em;line-height:.9}
+.titre p{margin-top:14px;max-width:none;font-size:clamp(18px,1.5vw,23px);line-height:1.4;text-wrap:balance}
+@media(min-width:800px){.titre{display:flex;align-items:flex-end;gap:clamp(24px,3vw,56px)}.titre p{max-width:25em;padding-bottom:.5em}}
+.porte{position:absolute;display:flex;align-items:flex-end;justify-content:center;text-decoration:none}
+.facade>.porte:not([style]){left:var(--m);bottom:80px}
+.porte span{flex:none;background:var(--bleu);color:#fff;font-weight:600;font-size:18px;padding:13px 28px;border-radius:4px;transform:translateY(calc(100% + 12px));transition:background .2s}
+.porte:hover span{background:#084a7c}
+.recit canvas,.lueur,.reperes,.son{display:none}
+.temps-cour figure{position:relative}.temps-cour figcaption{background:var(--chaux);padding:22px var(--m) 40px}
+.temps-cour h2{font-size:clamp(28px,2.7vw,44px)}.temps-cour p{margin-top:8px}.temps-cour .btn{margin-top:16px}
+.dock{order:-1;display:flex;justify-content:center;gap:clamp(8px,1vw,16px);background:var(--chaux);padding:12px var(--m);height:124px}
+.dock a{flex:0 0 150px;text-decoration:none}.dock img{aspect-ratio:16/8.4;object-fit:cover;border-radius:3px;transition:opacity .2s}.dock a:hover img{opacity:.85}.dock b{display:block;font:600 14.5px/1.3 Figtree,sans-serif;margin-top:4px}
+
+.vif{height:calc((var(--long) + 1)*(100svh - 64px))}
+.vif .plateau{position:sticky;top:64px;height:calc(100svh - 64px);min-height:420px;overflow:hidden;background:#131a2c;display:block}
+.vif .temps-cour,.vif canvas,.vif .facade{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vif .facade{background:none;pointer-events:none;height:auto;min-height:0;bottom:124px;overflow:visible}.vif .porte{pointer-events:auto}.vif .facade img{will-change:transform}
+.vif .temps-cour figure{position:static}.vif .temps-cour img{display:none}
+.vif .temps-cour figcaption{position:absolute;left:20px;bottom:20px;padding:18px 26px 20px;border-radius:4px;width:min(440px,calc(100% - 40px));opacity:0;visibility:hidden;transform:translateY(16px);transition:opacity .35s,transform .35s,visibility 0s .35s}
+.vif .temps-cour .la{opacity:1;visibility:visible;transform:none;transition:opacity .6s .15s,transform .6s .15s}
+.vif .lueur{display:block;position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--x) var(--y),#fff6e4 0 22%,#f3d9b4 60%,#dcb588)}
+.vif .reperes{position:absolute;right:20px;bottom:20px;display:flex;background:var(--chaux);padding:5px;border-radius:4px}
+.reperes button,.son{font:600 15px/1.2 Figtree,sans-serif;color:inherit;background:none;border:0;border-radius:3px;min-height:44px;padding:8px 15px;cursor:pointer}
+.reperes button:hover{background:#e7e5df}.reperes [aria-pressed=true]{background:var(--encre);color:#fff}
+.vif .reperes,.vif .son{opacity:0;visibility:hidden;transition:opacity .4s}.vif .dedans .reperes,.vif .dedans .son{opacity:1;visibility:visible}
+.vif .son{position:absolute;right:20px;top:20px;display:flex;align-items:center;gap:8px;background:var(--chaux)}
+.son svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}.son .on{opacity:.2}.son[aria-pressed=true] .on{opacity:1}
+.vif .dock{position:absolute;left:0;right:0;bottom:0;will-change:transform}
+
+@media(max-width:799px){
+.facade{height:calc(100svh - 144px)}
+.vif{height:calc((var(--long) + 1)*(100svh - 52px))}.vif .plateau{top:52px;height:calc(100svh - 52px)}
+.vif .facade{height:auto;bottom:92px}.dock{height:92px;gap:6px;padding:9px 10px}.dock a{flex:1 1 0}.dock img{aspect-ratio:16/11}.dock b{font-size:12.5px;white-space:nowrap;letter-spacing:-.01em}
+.vif .temps-cour figcaption{left:10px;bottom:70px;width:calc(100% - 20px);padding:14px 18px 16px}
+.vif .reperes{left:10px;right:10px;bottom:10px;justify-content:space-between}.reperes button{flex:1 1 auto;padding:8px 4px;font-size:13.5px}
+.vif .son{right:10px;top:10px;padding:8px 10px}.son span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(max-height:520px){.dock img{display:none}.dock,.vif .dock{height:44px}.vif .facade{bottom:44px}}

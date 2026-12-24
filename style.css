@@ -1,15 +1,5 @@
 .tete{padding-inline:var(--m)}.tete p{margin-top:16px;font-size:1.12em}
 
-.seuil{position:relative;height:calc(88vh - 64px);height:calc(88svh - 64px);min-height:440px;overflow:hidden;background:var(--nuit)}
-.seuil img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:58% 50%;transition:transform 1.1s cubic-bezier(.6,0,.8,.3),filter 1.1s}
-.titre{position:absolute;left:var(--m);right:var(--m);top:clamp(20px,3.6vh,52px);color:var(--nuit)}
-.titre h1{font-size:clamp(60px,min(13vw,17svh),190px);letter-spacing:-.02em;line-height:.9}
-.titre p{margin-top:16px;max-width:none;font-size:clamp(18px,1.5vw,23px);line-height:1.4;text-wrap:balance}
-.porte{position:absolute;display:flex;align-items:flex-end;justify-content:center;text-decoration:none}
-.porte span{flex:none;background:var(--bleu);color:#fff;font-weight:600;font-size:18px;padding:13px 28px;border-radius:4px;transform:translateY(calc(100% + 18px));transition:background .2s}
-.porte:hover span{background:#084a7c}
-.entre img{filter:brightness(1.5)}.entre .titre,.entre .porte{opacity:0;transition:opacity .3s}
-
 .intro{display:grid;grid-template-columns:1.15fr 1fr;gap:clamp(28px,6vw,110px);padding:var(--v) var(--m);align-items:end}
 .intro h2{font-size:clamp(38px,4.8vw,78px)}.intro p{font-size:1.12em;margin-bottom:28px}
 
@@ -72,7 +62,7 @@ output{font:400 clamp(34px,3.4vw,52px)/1 Marcellus,Georgia,serif;min-width:2.4em
 
 
 @media(max-width:799px){
-.seuil{height:80svh}.res{grid-template-columns:1fr 1fr;gap:26px 12px}.res a,.res a:nth-child(-n+2){grid-column:span 1}.res a:first-child{grid-column:1/-1}.res img{aspect-ratio:4/3}.res .duo img{aspect-ratio:2/3}.res b{font-size:24px;margin-top:10px}.res p{font-size:15.5px;line-height:1.4}
+.res{grid-template-columns:1fr 1fr;gap:26px 12px}.res a,.res a:nth-child(-n+2){grid-column:span 1}.res a:first-child{grid-column:1/-1}.res img{aspect-ratio:4/3}.res .duo img{aspect-ratio:2/3}.res b{font-size:24px;margin-top:10px}.res p{font-size:15.5px;line-height:1.4}
 .intro,.idee,.bas{grid-template-columns:1fr}
 .ba.plein,.ba{height:auto;aspect-ratio:4/5}.bas .ba{aspect-ratio:4/3}
 .pan{height:auto;margin-bottom:44px}.pan img{height:auto;aspect-ratio:4/5}.pan span,.pan:last-child span{position:static;display:block;max-width:none;padding:18px var(--m) 0}
