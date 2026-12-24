@@ -31,9 +31,11 @@ kbd:not(:first-child){margin-left:10px}kbd:nth-child(2){margin-left:0}
 #cote{position:absolute;inset:0 auto 0 50%;width:48px;margin-left:-24px;cursor:ew-resize;touch-action:none;background:none;border:0;padding:0}
 #cote::before{content:"";position:absolute;inset:0 auto 0 50%;width:3px;margin-left:-1.5px;background:#fff}
 #cote::after{content:"";position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none' stroke='%230b5f9e' stroke-width='3'%3E%3Cpath d='M17 14l-8 8 8 8M27 14l8 8-8 8'/%3E%3C/svg%3E")}
-#cmp b{position:absolute;top:16px;background:var(--chaux);padding:8px 14px;border-radius:4px;font-weight:600;font-size:15px;pointer-events:none}
+#eg,#ed{position:absolute;top:16px;border:0;border-radius:4px;padding:9px 16px 10px;text-align:left;color:#fff;background:var(--encre);transition:opacity .3s;box-shadow:0 2px 14px #0004}
+#ed{background:var(--bleu);text-align:right}#eg b,#ed b{display:block;font-size:18px;font-weight:600}#eg span,#ed span{font-size:14px}#eg.loin,#ed.loin{opacity:.45}
 #eg{left:20px}#ed{right:20px}
-.enfiche #aide,.compare #aide,.compare #plan{display:none}
+.enfiche #aide,.compare #aide,.compare #plan,.compare #portes{display:none}
+.compare #titre{max-width:none}
 
 #plan{position:absolute;right:20px;bottom:20px;width:clamp(230px,23vw,340px);background:var(--chaux);border-radius:4px;padding:10px;cursor:default}
 #agr{display:none}
@@ -84,7 +86,7 @@ header{flex-wrap:wrap;gap:0 10px;padding:4px 14px 6px}
 #fiche .bleu{inset:26% 8% 20%}
 #retour{left:12px;transform:none;top:12px}
 #bande{padding:10px 14px;gap:8px}#bande button{width:116px;font-size:13px}
-#eg{left:12px;top:12px}#ed{right:12px;top:12px}
+#eg,#ed{top:12px;padding:7px 12px 8px}#eg{left:12px}#ed{right:12px}#eg b,#ed b{font-size:16px}#eg span,#ed span{font-size:13px}
 }
 @media(max-height:560px){#bande i{display:none}#bande button{width:auto;min-height:36px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

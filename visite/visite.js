@@ -60,7 +60,7 @@ const fill=(t,im)=>{let src=im;if(im.naturalWidth>max){src=document.createElemen
 const lis=async s=>{const i=new Image;i.src=s;await i.decode();return i};
 const fine=(f,t,ok)=>{if(!tel)lis(V('img/'+f)).then(i=>{if(ok()){fill(t(),i);dirty=true}}).catch(()=>{})};
 const wait=ms=>new Promise(k=>setTimeout(k,ms));
-montrerVue=async(ver,lieu,{y,p=0,porte,garde}={})=>{
+montrerVue=async(ver,lieu,{y,p=0,champ=1,porte,garde}={})=>{
   const n=++busy,l=MAISON[ver].lieux[lieu],t=setTimeout(()=>$('load').hidden=false,900);
   $('load').textContent='Chargement de la vue…';
   if(porte!=null&&!still&&!fiche)marche={t0:performance.now(),d:480,y0:yaw,dy:wrap(porte-yaw),p0:pitch,p1:0,z0:z,z1:.8};
@@ -68,7 +68,7 @@ montrerVue=async(ver,lieu,{y,p=0,porte,garde}={})=>{
     const[im]=await Promise.all([lis(V('tel/'+l.img)),wait(marche?480:0)]);if(n!==busy)return false;
     [ta,tb]=[tb,ta];fill(tb,im);zA=z;pA=pitch;const ny=garde?yaw:y;yawA=yaw-ny;yaw=ny;vy=0;
     if(!garde)pitch=p;mix=still||!vue?1:0;marche=null;
-    if(!garde){z=1;if(!still)marche={t0:performance.now(),d:1000,y0:yaw,dy:0,p0:p,p1:p,z0:1.14,z1:1}}
+    if(!garde){z=champ;if(!still)marche={t0:performance.now(),d:1000,y0:yaw,dy:0,p0:p,p1:p,z0:champ*1.14,z1:champ}}
     vue={ver,lieu};$('load').hidden=true;fine(l.img,()=>tb,()=>n===busy);
     return true;
   }catch{if(n===busy){marche=null;$('load').textContent='Cette vue n’a pas pu être chargée. Choisis-la à nouveau.';$('load').hidden=false}return false}
@@ -110,7 +110,7 @@ async function aller(lieu,{ver=e,n=0,porte,retour,garde}={}){
   if(cmp)comparerOn(false);
   if(l.img){
     const w=l.vues[n]||l.vues[0];
-    if(!await montrerVue(ver,lieu,{y:w.y,p:w.p,porte,garde}))return;
+    if(!await montrerVue(ver,lieu,{y:w.y,p:w.p,champ:l.z,porte,garde}))return;
     fiche=false;$('fiche').hidden=true;
   }else{
     busy++;marche=null;fiche=true;$('load').hidden=true;
@@ -132,16 +132,28 @@ function version(ne){
 const memePoint=()=>{const a=MAISON.aujourdhui.lieux[r],b=L[r];return e!=='aujourdhui'&&a?.img&&b?.img&&a.pos.join()===b.pos.join()&&a.cap===b.cap};
 // Depuis aujourd'hui, comparer ouvre le premier projet qui a la même pièce au même endroit.
 const rival=()=>['B','A','C'].find(k=>{const a=L[r],b=MAISON[k]?.lieux[r];return a?.img&&b?.img&&a.pos.join()===b.pos.join()});
-function comparerOn(on){cmp=on;$('cmp').hidden=!on;document.body.classList.toggle('compare',on);$('comparer').textContent=on?'Fermer':'Comparer';$('comparer').setAttribute('aria-pressed',on);dirty=true}
+let avant=null,vol=0;
+function comparerOn(on){
+  cmp=on;cancelAnimationFrame(vol);$('cmp').hidden=!on;document.body.classList.toggle('compare',on);$('comparer').textContent=on?'Fermer':'Comparer';$('comparer').setAttribute('aria-pressed',on);
+  $('titre').lastElementChild.textContent=on?'Glisse le curseur. Tourne la vue pour regarder autour.':NOTE[e];
+  if(!on&&avant){z=avant;avant=null}
+  dirty=true}
 async function comparer(){
   if(cmp)return comparerOn(false);
   if(e==='aujourdhui'||e==='hier'){const k=rival();if(!k)return;await aller(r,{ver:k,garde:true})}
   if(!memePoint())return;
   try{if(!await charger())return}catch{return}
-  $('ed').textContent=MAISON[e].nom;comparerOn(true);moved=true;
-  if(!still){const t0=performance.now();requestAnimationFrame(function b(now){if(!cmp||tire)return;const x=Math.min(1,(now-t0)/2600);coupe(.5+.38*Math.sin(x*2*Math.PI)*(1-x*.2));if(x<1)requestAnimationFrame(b);else coupe(.5)})}
+  $('ed').innerHTML=`<b>Projet ${e}</b><span>${esc(MAISON[e].nom)}</span>`;avant=z;
+  // On se place là où la pièce se comprend d'un coup, avec un champ large.
+  const c=L[r].cmp||[yaw,pitch,1.35];marche=null;vy=0;yaw=c[0];pitch=c[1];z=c[2];
+  comparerOn(true);moved=true;coupe(still?.5:.98);
+  // D'abord toute la pièce aujourd'hui, puis tout le projet, puis moitié moitié.
+  if(!still)glisse([[1100,.98],[1700,.02],[900,.02],[1100,.5]]);
 }
-function coupe(x){cut=Math.max(.02,Math.min(.98,x));$('cote').style.left=cut*100+'%';$('cote').setAttribute('aria-valuenow',Math.round(cut*100));dirty=true}
+function glisse(etapes){cancelAnimationFrame(vol);let k=0,t0=performance.now(),d=cut;vol=requestAnimationFrame(function f(n){
+  if(!cmp||tire)return;const[ms,b]=etapes[k],x=Math.min(1,Math.max(0,(n-t0)/ms));coupe(d+(b-d)*ease(x));
+  if(x===1){if(++k===etapes.length)return;d=b;t0=n}vol=requestAnimationFrame(f)})}
+function coupe(x){cut=Math.max(.02,Math.min(.98,x));$('cote').style.left=cut*100+'%';$('eg').classList.toggle('loin',cut<.2);$('ed').classList.toggle('loin',cut>.8);$('cote').setAttribute('aria-valuenow',Math.round(cut*100));dirty=true}
 
 /* Plan : x va vers le sud, y vers l'est. L'est est en haut, l'entrée à droite. */
 const MURS=[[0,0],[15.08,0],[15.25,10.34],[11.94,10.34],[11.94,17.3],[8.63,17.3],[8.63,13],[-.16,13]],ptsv=p=>p.map(([x,y])=>`${x},${-y}`).join(' ');
@@ -192,11 +204,11 @@ const devant=()=>[...S].sort((a,b)=>Math.abs(wrap(a.ang-yaw))+(L[a.vers].img?0:8
 const revenir=()=>{const q=passe.pop();if(q)aller(q[1],{ver:q[0],retour:true});else if(fiche)aller(premier(e),{retour:true})};
 const petit=()=>$('plan').classList.contains('grand');
 const plan=on=>{$('plan').classList.toggle('grand',on);$('agr').setAttribute('aria-expanded',on);$('agr').setAttribute('aria-label',on?'Réduire le plan':'Agrandir le plan')};
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-v],[data-l],[data-porte],#comparer,#retour,#agr');
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-v],[data-l],[data-porte],#comparer,#retour,#agr,#eg,#ed');
   if(!b){if(petit()&&!ev.target.closest('#plan'))plan(false);return}
   if(b.id==='agr')return plan(!petit());
   moved=true;
-  if(b.id==='comparer')comparer();else if(b.id==='retour')fiche&&vue?aller(vue.lieu,{ver:vue.ver,retour:true}):aller('patio');
+  if(b.id==='eg'||b.id==='ed')glisse([[still?1:700,b.id==='eg'?.98:.02]]);else if(b.id==='comparer')comparer();else if(b.id==='retour')fiche&&vue?aller(vue.lieu,{ver:vue.ver,retour:true}):aller('patio');
   else if(b.dataset.v)version(b.dataset.v);
   else if(b.dataset.porte){const s=S[b.dataset.porte];aller(s.vers,{porte:s.ang})}
   else{plan(false);aller(b.dataset.l,{n:+(b.dataset.n||0),porte:versPorte(b.dataset.l)})}
@@ -208,7 +220,7 @@ co.addEventListener('pointermove',ev=>{if(tire){ev.stopPropagation();coupe((ev.c
 for(const x of['pointerup','pointercancel'])co.addEventListener(x,()=>tire=false);
 co.addEventListener('keydown',ev=>{const k={ArrowLeft:-.04,ArrowRight:.04}[ev.key];if(k){ev.preventDefault();ev.stopPropagation();tire=true;coupe(cut+k);tire=false}});
 const pt=new Map;let pinch=0;
-const clamp=()=>{pitch=Math.max(-75,Math.min(75,pitch));z=Math.max(.35,Math.min(1.35,z));dirty=true};
+const clamp=()=>{pitch=Math.max(-75,Math.min(75,pitch));z=Math.max(.35,Math.min(1.7,z));dirty=true};
 v.addEventListener('pointerdown',ev=>{if(fiche||ev.target.closest('button,#plan'))return;v.setPointerCapture(ev.pointerId);pt.set(ev.pointerId,[ev.clientX,ev.clientY]);pinch=0;vy=0;moved=true;$('aide').style.opacity=0});
 v.addEventListener('pointermove',ev=>{const o=pt.get(ev.pointerId);if(!o)return;const k=150*z/Math.max(v.clientWidth,v.clientHeight);
   if(pt.size===1){vy=-(ev.clientX-o[0])*k;yaw+=vy;pitch+=(ev.clientY-o[1])*k}
