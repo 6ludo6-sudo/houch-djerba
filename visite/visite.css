@@ -90,3 +90,5 @@ header{position:relative}
 }
 @media(max-height:560px){#bande i{display:none}#bande button{width:auto;min-height:36px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#dessin .etage{stroke:var(--encre);stroke-width:.3}

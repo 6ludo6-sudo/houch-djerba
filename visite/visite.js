@@ -170,11 +170,11 @@ function dessiner(){
   const c=e==='C',box=c?[-10.4,-17.8,31.7,29.7]:[-.9,-17.8,22,18.4];
   const O=['porte_bleue','bassin'];
   $('dessin').innerHTML=`<svg viewBox="${box.join(' ')}" role="group" aria-label="Plan de la maison"><defs><pattern id="hach" width=".5" height=".5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".5" height=".5" fill="#fff"/><rect width=".12" height=".5" fill="#b9b2a2"/></pattern></defs>`
-  +`<polygon class="mur" points="${ptsv(MURS)}"/>`+(c?`<polygon class="mur" points="${ptsv([[1.5,-1.3],[1.5,-10.5],[9.34,-10.5],[9.34,-6.6],[9.4,-6.6],[13.5,-6.6],[13.5,-2.5],[9.34,-2.5],[9.34,-1.3],[5.9,-1.3],[5.9,.2],[3.95,.2],[3.95,-1.3]])}"/>`:'')
-  +Object.entries(L).map(([k,l])=>`<polygon class="p ${etat(l)} ${O.includes(k)?'dehors':''} ${k===r?'ici':''}" points="${ptsv(l.pol)}"${ouvert(l)?` data-l="${k}" tabindex="0" role="button" aria-label="${esc(l.nom)}${l.img?'':', en image'}"`:''}/>`).join('')
+  +`<polygon class="mur" points="${ptsv(MURS)}"/>`+(c?`<polygon class="mur" points="${ptsv([[1.5,-1.3],[1.5,-10.5],[9.34,-10.5],[9.34,-1.3],[5.9,-1.3],[5.9,.2],[3.95,.2],[3.95,-1.3]])}"/>`:'')
+  +Object.entries(L).map(([k,l])=>`<polygon class="p ${etat(l)} ${O.includes(k)?'dehors':''} ${k===r?'ici':''} ${k==='ghorfa'?'etage':''}" points="${ptsv(l.pol)}"${ouvert(l)?` data-l="${k}" tabindex="0" role="button" aria-label="${esc(l.nom)}${l.img?'':', en image'}"`:''}/>`).join('')
   +MAISON[e].portes.filter(d=>L[d[0]]&&L[d[1]]&&d[1]!=='galerie'&&d[1]!=='bassin'&&d[1]!=='ghorfa').map(([a,b,x,y])=>{const vert=(a==='entree'&&(b==='salon'||b==='chambre0'))||b==='eau'||b==='chambre1'||b==='aile';return`<rect class="sol" pointer-events="none" x="${x-(vert?.45:.33)}" y="${-y-(vert?(b==='aile'?.75:.36):.45)}" width="${vert?.9:.66}" height="${vert?(b==='aile'?1.5:.72):.9}"/>`}).join('')
   +`<g id="moi"></g>`
-  +Object.entries(L).map(([k,l])=>{let[x,y]=centre(l.pol);if(k==='salon'){x=12.7;y=2.6}const t=k==='cuisine'||k==='eau'||k==='chambre2'?` transform="rotate(-90 ${x} ${-y})"`:'';if(k===r&&l.img)return'';const n=e==='C'&&k==='cuisine'?'Suite':e==='C'&&k==='chambre0'?'Lits clos':COURT[k];return`<text class="nom ${k===r?'ici':''} ${etat(l)}" x="${x}" y="${-y+.25}"${t}>${n}</text>`}).join('')+'</svg>';
+  +Object.entries(L).map(([k,l])=>{let[x,y]=centre(l.pol);if(k==='salon'){x=12.7;y=2.6}if(k==='aile'){x=4.5;y=-5}const t=k==='ghorfa'||k==='cuisine'||k==='eau'||k==='chambre2'?` transform="rotate(-90 ${x} ${-y})"`:'';if(k===r&&l.img)return'';const n=e==='C'&&k==='cuisine'?'Suite':e==='C'&&k==='chambre0'?'Lits clos':COURT[k];return`<text class="nom ${k===r?'ici':''} ${etat(l)}" x="${x}" y="${-y+.25}"${t}>${n}</text>`}).join('')+'</svg>';
 }
 function regard(){
   const g=$('moi');if(!g||!vue)return;const l=MAISON[vue.ver].lieux[vue.lieu];
