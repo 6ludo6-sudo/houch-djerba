@@ -115,3 +115,12 @@ output{font:400 clamp(34px,3.4vw,52px)/1 Marcellus,Georgia,serif;min-width:2.4em
 .jardin{padding-bottom:clamp(40px,6vw,88px)}
 
 .film figcaption .btn{display:table;margin-top:14px}.film{margin-top:var(--v)}.film+.aa{margin-top:0}
+
+/* La cour, de l'aube à la nuit */
+.journee{margin-top:var(--v)}.journee .cadre{background:var(--nuit)}.journee video{display:block;width:100%;height:calc(100svh - 64px - 130px);min-height:300px;object-fit:cover}
+.heures{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 40px;padding:18px var(--m) 0}
+.heures input{width:100%;height:44px;margin:0;accent-color:var(--bleu);cursor:pointer;touch-action:pan-y}.heures .tabs{grid-row:2;position:relative;height:46px}.heures .btn{grid-row:1/3;grid-column:2}
+.heures .tabs button{position:absolute}.heures button:nth-child(1){left:0}.heures button:nth-child(2){left:38%;transform:translateX(-50%)}.heures button:nth-child(3){left:76%;transform:translateX(-50%)}.heures button:nth-child(4){right:0}
+@media(max-width:799px){.journee video{height:auto;aspect-ratio:4/3}.heures{grid-template-columns:1fr;padding-top:10px}.heures .btn{grid-row:3;grid-column:1;margin-top:14px;text-align:center}.heures .tabs button{padding:8px 10px}}
+.journee .tete{margin-bottom:clamp(20px,2.6vw,36px)}
+@media(max-width:799px){.heures button:nth-child(3){left:69%}}

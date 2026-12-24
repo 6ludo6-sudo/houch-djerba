@@ -67,3 +67,27 @@ for(const f of document.querySelectorAll('.film')){
   b.addEventListener('click',()=>{voulu=v.paused||v.ended;voulu?v.play():v.pause()});
   new IntersectionObserver(l=>{l[0].isIntersecting?voulu&&v.play().catch(()=>{}):v.pause()},{threshold:.35}).observe(f);
 }
+
+// La cour de l'aube à la nuit : la journée passe une fois toute seule, puis le curseur déplace le soleil.
+for(const s of document.querySelectorAll('.journee')){
+  const v=s.querySelector('video'),c=s.querySelector('input'),bs=[...s.querySelectorAll('button')],FIN=4.95;
+  let pret,main=false,vise=null,glisse=0;
+  // Le film entier est gardé en mémoire : chaque position répond sans attendre le réseau.
+  const charge=()=>pret??=fetch(V(v.dataset.src)).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>new Promise((ok,non)=>{v.onloadeddata=ok;v.onerror=non;v.preload='auto';v.src=URL.createObjectURL(b);v.load()})).catch(()=>{pret=null});
+  const dit=()=>{const x=+c.value,b=bs.reduce((a,b)=>Math.abs(b.dataset.x-x)<Math.abs(a.dataset.x-x)?b:a);for(const o of bs)o.setAttribute('aria-pressed',o===b);c.setAttribute('aria-valuetext',b.textContent)};
+  const place=()=>{if(vise===null||v.seeking||v.readyState<1)return;const t=vise;vise=null;v.currentTime=t};
+  v.addEventListener('seeked',place);
+  const va=async()=>{vise=c.value/100*FIN;dit();await charge();place()};
+  const prend=()=>{main=true;cancelAnimationFrame(glisse);v.pause()};
+  c.addEventListener('pointerdown',prend);c.addEventListener('input',()=>{prend();va()});
+  // Au clavier, un pas visible : un vingtième de la journée.
+  c.addEventListener('keydown',e=>{const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(!d)return;e.preventDefault();prend();c.value=+c.value+d;va()});
+  for(const b of bs)b.addEventListener('click',()=>{
+    prend();const a=+c.value,z=+b.dataset.x,t0=performance.now(),d=calme?1:300+Math.abs(z-a)*18;
+    const pas=n=>{const k=Math.min(1,Math.max(0,(n-t0)/d));c.value=a+(z-a)*k;va();if(k<1)glisse=requestAnimationFrame(pas)};charge().then(()=>{glisse=requestAnimationFrame(pas)});
+  });
+  const suit=()=>{if(main||v.paused&&!v.ended)return;c.value=v.currentTime/FIN*100;dit();if(!v.ended)requestAnimationFrame(suit);else main=true};
+  const eco=navigator.connection?.saveData;
+  if(!eco)new IntersectionObserver((l,o)=>{if(l[0].isIntersecting){o.disconnect();charge()}},{rootMargin:'900px'}).observe(s);
+  if(!eco&&!calme)new IntersectionObserver(l=>{if(main)return;if(l[0].isIntersecting)charge().then(()=>{if(main)return;v.playbackRate=.7;v.play().then(suit,()=>{})});else v.pause()},{threshold:.6}).observe(v);
+}
