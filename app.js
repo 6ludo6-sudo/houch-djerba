@@ -1,4 +1,4 @@
-window.VER={"img/ombre_2035-2000.jpg":"31d289de","img/ombre_2035-900.jpg":"132cd71b","img/ombre_2050-2000.jpg":"fee98b52","img/ombre_2050-900.jpg":"e7ecfd63","img/sec_2035-2000.jpg":"6f6cfc45","img/sec_2035-900.jpg":"45b77657","img/sec_2050-2000.jpg":"6927050a","img/sec_2050-900.jpg":"6b2e9a66","img/verger_2027-2000.jpg":"e69d9c27","img/verger_2027-900.jpg":"e1db3320","img/verger_2035-2000.jpg":"1769fdeb","img/verger_2035-900.jpg":"66f8aa80","img/verger_2050-2000.jpg":"b19fd789","img/verger_2050-900.jpg":"e5477f8f","img/verger_pied-2000.jpg":"fafdf378","img/verger_pied-900.jpg":"eaf924ab"};
+window.VER={"img/ombre_2035-2000.jpg":"31d289de","img/ombre_2035-900.jpg":"132cd71b","img/ombre_2050-2000.jpg":"fee98b52","img/ombre_2050-900.jpg":"e7ecfd63","img/sec_2035-2000.jpg":"6f6cfc45","img/sec_2035-900.jpg":"45b77657","img/sec_2050-2000.jpg":"6927050a","img/sec_2050-900.jpg":"6b2e9a66","img/verger_2027-2000.jpg":"e69d9c27","img/verger_2027-900.jpg":"e1db3320","img/verger_2035-2000.jpg":"1769fdeb","img/verger_2035-900.jpg":"66f8aa80","img/verger_2050-2000.jpg":"b19fd789","img/verger_2050-900.jpg":"e5477f8f"};
 const V=p=>window.VER?.[p]?p+'?v='+VER[p]:p;
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Avant, après : un balayage à la première apparition, puis la main au visiteur.
@@ -20,6 +20,8 @@ for(const f of document.querySelectorAll('.ba')){
     try{await i.decode()}catch{return}
     if(et.querySelector('[aria-pressed=true]')!==ev.target)return;
     av.after(i);if(!calme)i.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease'});
+    // Vu du ciel, chaque projet a sa caméra : la maison d'aujourd'hui change avec lui.
+    if(k==='ciel'){const j=f.querySelector('.av img'),n=x=>V(`img/aa_0${p}_ciel-${x}.jpg`),t=new Image;t.src=n(900);await t.decode().catch(()=>{});j.srcset=`${n(900)} 900w, ${n(2000)} 2000w`;j.src=n(900)}
     f.querySelector('.d').textContent='Projet '+p;c.setAttribute('aria-label',c.getAttribute('aria-label').replace(/projet \w/,'projet '+p));
     const a=et.parentElement.querySelector('a');a.href=a.getAttribute('href').replace(/e=\w/,'e='+p);
     if(+c.value>40)pose(35);setTimeout(()=>av.remove(),calme?0:620);
