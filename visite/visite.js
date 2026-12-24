@@ -24,6 +24,15 @@ function sorties(ver,de){
   }
   return out;
 }
+// Le regard se tourne vers la première porte du chemin, même quand on choisit une pièce sur le plan.
+function versPorte(lieu){
+  const A=MAISON[e].portes,de={[r]:r},f=[r];
+  while(f.length){const x=f.shift();if(x===lieu)break;for(const[a,b]of A){const n=a===x?b:b===x?a:null;if(n&&L[n]&&!de[n]){de[n]=x;f.push(n)}}}
+  if(!de[lieu]||lieu===r||!L[r].img)return;
+  let k=lieu;while(de[k]!==r)k=de[k];
+  const d=A.find(d=>d.includes(k)&&d.includes(r)&&d[0]!==d[1]),i=d[0]===r?4:5,p=L[r].pos;
+  return wrap(d[i]??Math.atan2(d[3]-p[1],-(d[2]-p[0]))/R-10-L[r].cap);
+}
 let S=[];
 
 /* Rendu */
@@ -190,7 +199,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-v],[data
   if(b.id==='comparer')comparer();else if(b.id==='retour')fiche&&vue?aller(vue.lieu,{ver:vue.ver,retour:true}):aller('patio');
   else if(b.dataset.v)version(b.dataset.v);
   else if(b.dataset.porte){const s=S[b.dataset.porte];aller(s.vers,{porte:s.ang})}
-  else{plan(false);aller(b.dataset.l,{n:+(b.dataset.n||0)})}
+  else{plan(false);aller(b.dataset.l,{n:+(b.dataset.n||0),porte:versPorte(b.dataset.l)})}
   v.focus({preventScroll:true})});
 $('dessin').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.dataset.l){ev.preventDefault();aller(ev.target.dataset.l)}});
 const co=$('cote');
