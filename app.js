@@ -1,3 +1,4 @@
+if(document.getElementById('seuil')){
 const img=document.getElementById('nuit'),porte=document.getElementById('porte'),seuil=document.getElementById('seuil');
 // Position de la porte ouverte dans l'image, en fractions de sa largeur et de sa hauteur.
 const P={x0:.548,x1:.606,y0:.49,y1:.755},POS=.58;
@@ -14,11 +15,7 @@ porte.addEventListener('click',e=>{
   setTimeout(()=>location.href=porte.href,1000);
 });
 addEventListener('pageshow',()=>{seuil.classList.remove('entre');img.style.transform=''});
-document.querySelector('.ciel .tabs').addEventListener('click',e=>{
-  const k=e.target.dataset.k;if(!k)return;
-  for(const b of document.querySelectorAll('.ciel .tabs button'))b.setAttribute('aria-pressed',b.dataset.k===k);
-  for(const i of document.querySelectorAll('.ciel .scene img')){const on=i.dataset.k===k;i.classList.toggle('on',on);i.toggleAttribute('aria-hidden',!on);if(!on)i.setAttribute('aria-hidden','true')}
-});
+}
 
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Avant, après : un balayage à la première apparition, puis la main au visiteur.
@@ -32,6 +29,7 @@ for(const f of document.querySelectorAll('.ba')){
   vu.observe(f);
 }
 
+if(document.getElementById('pousse')){
 // Le jardin : même caméra à chaque date, on fond d'une image à la suivante.
 const DATES={verger:[2027,2035,2050],ombre:[2035,2050],sec:[2035,2050]},NOMS={verger:'le verger',ombre:'le jardin d’ombre',sec:'le jardin sec'};
 const boite=document.querySelector('#pousse .imgs'),an=document.getElementById('an'),reg=document.getElementById('annees'),lire=document.getElementById('lire');
@@ -59,3 +57,4 @@ lire.addEventListener('click',async()=>{
 });
 document.getElementById('jardins').addEventListener('click',e=>{const j=e.target.dataset.j;if(j){arrete();jardin(j)}});
 new IntersectionObserver((l,o)=>{if(l[0].isIntersecting){o.disconnect();jardin('verger')}},{rootMargin:'800px'}).observe(boite.parentElement);
+}

@@ -1,156 +1,222 @@
 {
 const $=i=>document.getElementById(i),R=Math.PI/180,cv=$('c'),v=$('view'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const EP=[['hier','Hier'],['aujourdhui',"Aujourd'hui"],['A','La maison retrouvée'],['B',"Vivre toute l'année"],['C','La ghorfa']].filter(([k])=>POINTS.some(p=>p.images[k]));
-const NOM=Object.fromEntries(EP);
-const NOTE={hier:"La maison imaginée bien entretenue, sans photo d'époque.",aujourdhui:"La maison d'après les plans de 2015 et les photos.",A:'Réparer, sans rien percer.',B:'La même maison, prête pour janvier comme pour août.',C:'Une aile neuve pour réunir tout le monde.'};
-// Quand un lieu n'existe pas dans une version, on ouvre le lieu équivalent.
-const EQ={patio:'C_patio',C_patio:'patio',C_aile:'porte_bleue',C_bassin:'porte_bleue',salon:'C_aile',porte_bleue:'C_bassin',chambre1:'C_aile'};
-const byId=Object.fromEntries(POINTS.map(p=>[p.id,p]));
-const Q=new URLSearchParams(location.search);
-let p=byId[Q.get('p')]||POINTS[0],e=NOM[Q.get('e')]?Q.get('e'):'aujourdhui';
-if(!p.images[e])e=p.images.aujourdhui?'aujourdhui':Object.keys(p.images)[0];
-const BASE=78;
-let yaw=p.start||0,pitch=-4,fov=BASE,fovA=BASE,mix=1,vy=0,busy=0,moved=false,dirty=true,cmp=false,cut=.5,marche=null,passe=[];
-const wrap=a=>((a+180)%360+360)%360-180,ease=x=>x*x*(3-2*x);
+const NOTE={hier:'Imaginée bien entretenue, sans photo d’époque.',aujourdhui:'D’après les plans de 2015 et les photos.',A:'Réparer, sans rien percer.',B:'Une maison prête pour janvier comme pour août.',C:'Une aile neuve pour réunir tout le monde.'};
+const wrap=a=>((a+180)%360+360)%360-180,ease=x=>x*x*(3-2*x),esc=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
+const Q=new URLSearchParams(location.search),ALIAS={C_patio:'patio',C_aile:'aile',C_bassin:'bassin'};
+let e=MAISON[Q.get('e')]?Q.get('e'):'aujourdhui',L=MAISON[e].lieux;
+const a360=(ver,r)=>!!MAISON[ver].lieux[r]?.img,premier=ver=>['patio','porte_bleue'].find(r=>a360(ver,r))||Object.keys(MAISON[ver].lieux).find(r=>a360(ver,r)||MAISON[ver].lieux[r].fixe);
+let r=ALIAS[Q.get('p')]||Q.get('p');if(!L[r])r=premier(e);
+// vue : la version et le lieu de l'image à 360° affichée. fiche : on regarde une image fixe ou une pièce à venir.
+let vue=null,fiche=false,nv=0,yaw=0,pitch=0,z=1,zA=1,pA=0,mix=1,vy=0,busy=0,moved=false,dirty=true,cmp=false,cut=.5,marche=null,passe=[],tire=false;
+
+// Portes utiles depuis une pièce. Derrière une pièce sans vue à 360°, on propose aussi les pièces suivantes.
+function sorties(ver,de){
+  const M=MAISON[ver],l=M.lieux[de],out=[];
+  const suite=x=>M.portes.filter(d=>d[0]===x||d[1]===x).map(d=>({vers:d[0]===x?d[1]:d[0],x:d[2],y:d[3],mes:d[0]===x?d[4]:d[5]})).filter(d=>M.lieux[d.vers]);
+  for(const d of suite(de)){
+    let ang=d.mes;if(ang==null)ang=Math.atan2(d.y-l.pos[1],-(d.x-l.pos[0]))/R-10-l.cap;
+    const vu=new Set([de,d.vers]);let f=[d.vers],ok=[];
+    if(a360(ver,d.vers))ok=[d.vers];
+    else while(f.length&&!ok.length){const n=[];for(const k of f)for(const s of suite(k))if(!vu.has(s.vers)){vu.add(s.vers);n.push(s.vers)}ok=n.filter(k=>a360(ver,k));f=n}
+    if(!a360(ver,d.vers))ok=ok.length&&!M.lieux[d.vers].fixe?ok:[d.vers,...ok];
+    ok.forEach((k,i)=>out.push({vers:k,ang:wrap(ang),haut:2-i*11}));
+  }
+  return out;
+}
+let S=[];
+
+/* Rendu */
 const gl=cv.getContext('webgl',{antialias:false});
-if(!gl)$('load').textContent="Ce navigateur ne peut pas afficher la vue à 360°. Essaie avec Chrome, Edge ou Safari à jour.";
+let montrerVue=async()=>false,charger=()=>{},demarrer=()=>{};
+if(!gl){$('load').textContent='Ce navigateur ne peut pas afficher la vue à 360°. Essaie avec Chrome, Edge ou Safari à jour.';$('load').hidden=false}
 else{
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o};
-const hp=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT).precision>0?'highp':'mediump';
-const pr=gl.createProgram();
+const hp=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT).precision>0?'highp':'mediump',pr=gl.createProgram();
 gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 q;void main(){q=a;gl_Position=vec4(a,0.,1.);}'));
-// A : l'image quittée, ou celle de gauche quand on compare. B : l'image courante.
-gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision ${hp} float;varying vec2 q;uniform sampler2D A,B;uniform vec2 s,sa;uniform float y,p,ya,m,d;
-vec3 S(sampler2D t,vec2 z,float o){vec3 r=vec3(q*z,1.);float c=cos(p),n=sin(p);vec3 v=vec3(r.x,r.y*c+r.z*n,r.z*c-r.y*n);return texture2D(t,vec2(fract(.5+(atan(v.x,v.z)+o)/6.2831853),.5-atan(v.y,length(v.xz))/3.14159265)).rgb;}
-void main(){float k=d<-1.5?m:step(d,q.x);gl_FragColor=vec4(mix(S(A,sa,ya),S(B,s,y),k),1.);}`));
+// Projection de Panini : un champ très large, sans étirer les bords, et des murs qui restent verticaux.
+gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision ${hp} float;varying vec2 q;uniform sampler2D A,B;uniform vec2 s,sa;uniform float y,p,ya,pa,m,d;
+vec3 S(sampler2D t,vec2 k,float o,float i){vec2 f=q*k;float l=2.*atan(f.x*.5),h=atan(f.y*(1.+cos(l))*.5);vec3 r=vec3(sin(l)*cos(h),sin(h),cos(l)*cos(h));float c=cos(i),n=sin(i);vec3 v=vec3(r.x,r.y*c+r.z*n,r.z*c-r.y*n);return texture2D(t,vec2(fract(.5+(atan(v.x,v.z)+o)/6.2831853),.5-atan(v.y,length(v.xz))/3.14159265)).rgb;}
+void main(){float k=d<-1.5?m:step(d,q.x);gl_FragColor=vec4(mix(S(A,sa,ya,pa),S(B,s,y,p),k),1.);}`));
 gl.linkProgram(pr);gl.useProgram(pr);
 gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 const loc=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-const U=Object.fromEntries(['A','B','s','sa','y','p','ya','m','d'].map(n=>[n,gl.getUniformLocation(pr,n)]));
+const U=Object.fromEntries(['A','B','s','sa','y','p','ya','pa','m','d'].map(n=>[n,gl.getUniformLocation(pr,n)]));
 gl.uniform1i(U.A,0);gl.uniform1i(U.B,1);
 const mk=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const[k,x]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,x);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([207,194,173]));return t};
 let ta=mk(),tb=mk(),yawA=0;
-// Un téléphone garde peu de mémoire : il reçoit les images allégées du dossier tel, larges de 4096 pixels.
+// Un téléphone garde les images légères du dossier tel. Un ordinateur les affiche d'abord, puis charge la version fine.
 const max=gl.getParameter(gl.MAX_TEXTURE_SIZE),tel=max<6144||matchMedia('(pointer:coarse)').matches;
 const fill=(t,im)=>{let src=im;if(im.naturalWidth>max){src=document.createElement('canvas');src.width=max;src.height=max/2;src.getContext('2d').drawImage(im,0,0,max,max/2)}gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src)};
-const url=u=>u.replace('img/','tel/');
 const lis=async s=>{const i=new Image;i.src=s;await i.decode();return i};
-const get=u=>lis(url(u));
-// Sur ordinateur, l'image légère s'affiche d'abord, puis la version fine la remplace.
-const fine=(u,t,ok)=>{if(!tel)lis(u).then(i=>{if(ok()){fill(t(),i);dirty=true}}).catch(()=>{})};
-// Les pièces voisines se chargent d'avance, dans le cache du navigateur.
-const voisins=()=>{if(navigator.connection?.saveData)return;for(const k in p.vers){const u=byId[k]?.images[e];if(u)fetch(url(u),{priority:'low'}).catch(()=>{})}};
-
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function go(np,ne,{face,porte,retour}={}){
-  if(!np.images[ne])ne=np.images.aujourdhui?'aujourdhui':Object.keys(np.images)[0];
-  const n=++busy,meme=np===p,t=setTimeout(()=>$('load').hidden=false,900);
-  if(cmp)montrer(false);
-  const g=porte&&p.vers[np.id];
-  // Vers une porte : le regard se tourne vers elle et avance, pendant que la pièce suivante se charge.
-  if(g&&!still)marche={t0:performance.now(),d:520,y0:yaw,dy:wrap(g.angle-yaw),p0:pitch,p1:0,f0:fov,f1:44};
+const fine=(f,t,ok)=>{if(!tel)lis('img/'+f).then(i=>{if(ok()){fill(t(),i);dirty=true}}).catch(()=>{})};
+const wait=ms=>new Promise(k=>setTimeout(k,ms));
+montrerVue=async(ver,lieu,{y,p=0,porte,garde}={})=>{
+  const n=++busy,l=MAISON[ver].lieux[lieu],t=setTimeout(()=>$('load').hidden=false,900);
+  $('load').textContent='Chargement de la vue…';
+  if(porte!=null&&!still&&!fiche)marche={t0:performance.now(),d:480,y0:yaw,dy:wrap(porte-yaw),p0:pitch,p1:0,z0:z,z1:.8};
   try{
-    const[im]=await Promise.all([get(np.images[ne]),wait(g&&!still?520:0)]);if(n!==busy)return;
-    marche=null;
-    const ny=meme?yaw:face??wrap(yaw+p.cap-np.cap);
-    [ta,tb]=[tb,ta];yawA=yaw-ny;fill(tb,im);yaw=ny;vy=0;
-    if(!meme&&!retour){passe.push(p.id);if(passe.length>30)passe.shift()}
-    p=np;e=ne;mix=still?1:0;fovA=fov;
-    if(!meme){fov=still?BASE:100;marche=still?null:{t0:performance.now(),d:800,y0:yaw,dy:0,p0:pitch,p1:-4,f0:100,f1:BASE}}
-    $('load').hidden=true;$('load').textContent='Chargement de la vue…';ui();voisins();fine(np.images[ne],()=>tb,()=>n===busy);
-    history.replaceState(null,'','?p='+p.id+'&e='+e);
-  }catch{if(n===busy){marche=null;$('load').textContent="Cette vue n'a pas pu être chargée. Choisis-la à nouveau pour réessayer.";$('load').hidden=false}}
+    const[im]=await Promise.all([lis('tel/'+l.img),wait(marche?480:0)]);if(n!==busy)return false;
+    [ta,tb]=[tb,ta];fill(tb,im);zA=z;pA=pitch;const ny=garde?yaw:y;yawA=yaw-ny;yaw=ny;vy=0;
+    if(!garde)pitch=p;mix=still||!vue?1:0;marche=null;
+    if(!garde){z=1;if(!still)marche={t0:performance.now(),d:1000,y0:yaw,dy:0,p0:p,p1:p,z0:1.14,z1:1}}
+    vue={ver,lieu};$('load').hidden=true;fine(l.img,()=>tb,()=>n===busy);
+    return true;
+  }catch{if(n===busy){marche=null;$('load').textContent='Cette vue n’a pas pu être chargée. Choisis-la à nouveau.';$('load').hidden=false}return false}
   finally{clearTimeout(t);dirty=true}
+};
+charger=async()=>{const n=busy,f=MAISON.aujourdhui.lieux[r].img,im=await lis('tel/'+f);if(n!==busy)return false;mix=1;fill(ta,im);yawA=0;fine(f,()=>ta,()=>n===busy&&cmp);return true};
+const demi=()=>{const a=v.clientWidth/v.clientHeight;let x=1.3,y=x/a;if(y>1.12){y=1.12;x=y*a}return[x,y]};
+let last=0;
+demarrer=()=>requestAnimationFrame(function frame(now){
+  const dt=Math.min(60,now-last);last=now;
+  if(tenu.size&&!fiche){yaw+=((tenu.has('ArrowRight')?1:0)-(tenu.has('ArrowLeft')?1:0))*dt*.07;dirty=true}
+  if(marche){const x=Math.min(1,Math.max(0,(now-marche.t0)/marche.d)),k=ease(x);if(marche.dy)yaw=marche.y0+marche.dy*Math.min(1,k*1.4);pitch=marche.p0+(marche.p1-marche.p0)*k;z=marche.z0+(marche.z1-marche.z0)*(marche.dy?k:1-(1-x)**3);if(x>=1&&!marche.dy)marche=null;dirty=true}
+  else if(!pt.size&&Math.abs(vy)>.01&&!still){yaw+=vy;vy*=.93;dirty=true}
+  if(!moved&&!still&&mix>=1&&!marche&&!cmp){yaw+=dt*.0025;dirty=true}
+  if(mix<1){mix=Math.min(1,mix+dt/700);dirty=true}
+  if(dirty&&vue){dirty=false;
+    const w=v.clientWidth,h=v.clientHeight,q=Math.min(devicePixelRatio||1,2),W=Math.round(w*q),H=Math.round(h*q);
+    if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+    const[bx,by]=demi(),za=cmp?z:zA*(1-.12*mix);
+    gl.viewport(0,0,W,H);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ta);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tb);
+    gl.uniform2f(U.s,bx*z,by*z);gl.uniform2f(U.sa,bx*za,by*za);
+    gl.uniform1f(U.y,yaw*R);gl.uniform1f(U.ya,(yaw+yawA)*R);gl.uniform1f(U.p,pitch*R);gl.uniform1f(U.pa,(cmp?pitch:pA)*R);gl.uniform1f(U.m,ease(mix));gl.uniform1f(U.d,cmp?cut*2-1:-2);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    const dv=devant(),B=$('portes').children;
+    for(let i=0;i<B.length;i++){const s=S[i],b=B[i];if(!s)continue;
+      const o=(s.ang-yaw)*R,l=s.haut*R,x=Math.cos(l)*Math.sin(o),y=Math.sin(l),k=Math.cos(l)*Math.cos(o),c=Math.cos(pitch*R),n=Math.sin(pitch*R),Y=y*c-k*n,Z=k*c+y*n;
+      const lon=Math.atan2(x,Z),X=2*Math.tan(lon/2)/(bx*z),V=2/(1+Math.cos(lon))*Y/Math.hypot(x,Z)/(by*z),ok=Math.abs(lon)<2&&Math.abs(X)<.97&&Math.abs(V)<1&&!(marche&&marche.dy)&&!fiche;
+      b.hidden=!ok;b.classList.toggle('vers',s===dv);
+      if(ok)b.style.transform=`translate(${(X+1)*w/2}px,${(1-V)*h/2}px) translate(-50%,-50%)`}
+    regard();
+  }
+  requestAnimationFrame(frame);
+});
+}
+
+/* Aller quelque part : vue à 360°, image fixe ou pièce à venir */
+async function aller(lieu,{ver=e,n=0,porte,retour,garde}={}){
+  const l=MAISON[ver].lieux[lieu];if(!l)return;
+  if(cmp)comparerOn(false);
+  if(l.img){
+    const w=l.vues[n]||l.vues[0];
+    if(!await montrerVue(ver,lieu,{y:w.y,p:w.p,porte,garde}))return;
+    fiche=false;$('fiche').hidden=true;
+  }else{
+    busy++;marche=null;fiche=true;$('load').hidden=true;
+    const f=$('fiche');f.hidden=true;
+    f.innerHTML=(l.fixe?`<img src="fixe/${l.fixe}" alt="${esc(l.nom)}">`:`<div class="bleu">${dessinBleu(ver,lieu)}</div>`)+`<button id="retour">${vue?'Revenir : '+esc(MAISON[vue.ver].lieux[vue.lieu].nom).toLowerCase():'Voir le patio'}</button>`;
+    f.hidden=false;
+  }
+  if(!retour&&(lieu!==r||ver!==e))passe.push([e,r]);
+  e=ver;L=MAISON[e].lieux;r=lieu;nv=n;ui();
+  history.replaceState(null,'',`?p=${r}&e=${e}`);
+  if(l.img&&!navigator.connection?.saveData)for(const s of S){const k=L[s.vers].img;if(k)fetch('tel/'+k,{priority:'low'}).catch(()=>{})}
 }
 function version(ne){
-  if(p.images[ne])return go(p,ne);
-  let q=byId[EQ[p.id]];
-  if(!q?.images[ne])q=POINTS.find(x=>x.images[ne]);
-  go(q,ne,{face:q.start});
+  if(ne===e)return;
+  const l=MAISON[ne].lieux[r],a=L[r];
+  if(l&&(l.img||l.fixe)){const meme=l.img&&a?.img&&!fiche&&a.pos.join()===l.pos.join()&&a.cap===l.cap;return aller(r,{ver:ne,garde:meme})}
+  aller(premier(ne),{ver:ne});
 }
-const peut=()=>!!p.images.aujourdhui&&Object.keys(p.images).some(k=>'ABC'.includes(k));
-function montrer(on){cmp=on;$('cmp').hidden=!on;$('comparer').setAttribute('aria-pressed',on);$('comparer').textContent=on?'Arrêter de comparer':"Comparer avec aujourd'hui";dirty=true}
+const memePoint=()=>{const a=MAISON.aujourdhui.lieux[r],b=L[r];return e!=='aujourdhui'&&a?.img&&b?.img&&a.pos.join()===b.pos.join()&&a.cap===b.cap};
+// Depuis aujourd'hui, comparer ouvre le premier projet qui a la même pièce au même endroit.
+const rival=()=>['B','A','C'].find(k=>{const a=L[r],b=MAISON[k]?.lieux[r];return a?.img&&b?.img&&a.pos.join()===b.pos.join()});
+function comparerOn(on){cmp=on;$('cmp').hidden=!on;document.body.classList.toggle('compare',on);$('comparer').textContent=on?'Fermer':'Comparer';$('comparer').setAttribute('aria-pressed',on);dirty=true}
 async function comparer(){
-  if(cmp)return montrer(false);
-  if(e==='aujourdhui'||e==='hier')await go(p,['B','A','C'].find(k=>p.images[k]));
-  const n=busy;
-  try{
-    const im=await get(p.images.aujourdhui);if(n!==busy)return;
-    mix=1;fill(ta,im);yawA=0;fovA=fov;$('ed').textContent=NOM[e];montrer(true);fine(p.images.aujourdhui,()=>ta,()=>n===busy&&cmp);
-    // Le curseur balaie la vue une fois, puis attend la main.
-    if(!still){const t0=performance.now();moved=true;const b=now=>{if(!cmp||tire)return;const x=Math.min(1,(now-t0)/2600);coupe(.5+.38*Math.sin(x*2*Math.PI)*(1-x*.2));if(x<1)requestAnimationFrame(b);else coupe(.5)};requestAnimationFrame(b)}
-  }catch{$('load').textContent="L'image d'aujourd'hui n'a pas pu être chargée.";$('load').hidden=false}
+  if(cmp)return comparerOn(false);
+  if(e==='aujourdhui'||e==='hier'){const k=rival();if(!k)return;await aller(r,{ver:k,garde:true})}
+  if(!memePoint())return;
+  try{if(!await charger())return}catch{return}
+  $('ed').textContent=MAISON[e].nom;comparerOn(true);moved=true;
+  if(!still){const t0=performance.now();requestAnimationFrame(function b(now){if(!cmp||tire)return;const x=Math.min(1,(now-t0)/2600);coupe(.5+.38*Math.sin(x*2*Math.PI)*(1-x*.2));if(x<1)requestAnimationFrame(b);else coupe(.5)})}
 }
-let tire=false;
 function coupe(x){cut=Math.max(.02,Math.min(.98,x));$('cote').style.left=cut*100+'%';$('cote').setAttribute('aria-valuenow',Math.round(cut*100));dirty=true}
-$('comparer').addEventListener('click',comparer);
-const co=$('cote');
-co.addEventListener('pointerdown',ev=>{ev.stopPropagation();tire=true;co.setPointerCapture(ev.pointerId)});
-co.addEventListener('pointermove',ev=>{if(!tire)return;ev.stopPropagation();coupe((ev.clientX-v.getBoundingClientRect().left)/v.clientWidth)});
-for(const x of['pointerup','pointercancel'])co.addEventListener(x,()=>tire=false);
-co.addEventListener('keydown',ev=>{const k={ArrowLeft:-.04,ArrowRight:.04}[ev.key];if(k){ev.preventDefault();ev.stopPropagation();tire=true;coupe(cut+k);tire=false}});
+
+/* Plan : x va vers le sud, y vers l'est. L'est est en haut, l'entrée à droite. */
+const MURS=[[0,0],[15.08,0],[15.25,10.34],[11.94,10.34],[11.94,17.3],[8.63,17.3],[8.63,13],[-.16,13]],ptsv=p=>p.map(([x,y])=>`${x},${-y}`).join(' ');
+const centre=p=>{let a=0,x=0,y=0;p.forEach(([x0,y0],i)=>{const[x1,y1]=p[(i+1)%p.length],k=x0*y1-x1*y0;a+=k;x+=(x0+x1)*k;y+=(y0+y1)*k});return[x/3/a,y/3/a]};
+const COURT={porte_bleue:'Dehors',entree:'Entrée',patio:'Patio',salon:'Salon',chambre1:'Chambre 1',chambre2:'Ch. 2',chambre0:'Ch. 0',cuisine:'Cuisine',eau:'Eau',aile:'Aile neuve',bassin:'Bassin',ghorfa:'Ghorfa',galerie:'Galerie'};
+const etat=l=>l.img?'':l.fixe?'fixe':'av';
+function dessiner(){
+  const c=e==='C',box=c?[-10.4,-17.8,31.7,29.7]:[-.9,-17.8,22,18.4];
+  const O=['porte_bleue','bassin'];
+  $('dessin').innerHTML=`<svg viewBox="${box.join(' ')}" role="group" aria-label="Plan de la maison"><defs><pattern id="hach" width=".5" height=".5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".5" height=".5" fill="#fff"/><rect width=".12" height=".5" fill="#b9b2a2"/></pattern></defs>`
+  +`<polygon class="mur" points="${ptsv(MURS)}"/>`+(c?`<polygon class="mur" points="${ptsv([[1.5,-1.3],[1.5,-10.5],[9.34,-10.5],[9.34,-6.6],[9.4,-6.6],[13.5,-6.6],[13.5,-2.5],[9.34,-2.5],[9.34,-1.3],[5.9,-1.3],[5.9,.2],[3.95,.2],[3.95,-1.3]])}"/>`:'')
+  +Object.entries(L).map(([k,l])=>`<polygon class="p ${etat(l)} ${O.includes(k)?'dehors':''} ${k===r?'ici':''}" data-l="${k}" points="${ptsv(l.pol)}" tabindex="0" role="button" aria-label="${esc(l.nom)}${l.img?'':l.fixe?', en image':', à venir'}"/>`).join('')
+  +MAISON[e].portes.filter(d=>L[d[0]]&&L[d[1]]&&d[1]!=='galerie'&&d[1]!=='bassin'&&d[1]!=='ghorfa').map(([a,b,x,y])=>{const vert=(a==='entree'&&(b==='salon'||b==='chambre0'))||b==='eau'||b==='chambre1'||b==='aile';return`<rect class="sol" pointer-events="none" x="${x-(vert?.45:.33)}" y="${-y-(vert?(b==='aile'?.75:.36):.45)}" width="${vert?.9:.66}" height="${vert?(b==='aile'?1.5:.72):.9}"/>`}).join('')
+  +`<g id="moi"></g>`
+  +Object.entries(L).map(([k,l])=>{let[x,y]=centre(l.pol);if(k==='salon'){x=12.7;y=2.6}const t=k==='cuisine'||k==='eau'||k==='chambre2'?` transform="rotate(-90 ${x} ${-y})"`:'';if(k===r&&l.img)return'';const n=e==='C'&&k==='cuisine'?'Suite':e==='C'&&k==='chambre0'?'Lits clos':COURT[k];return`<text class="nom ${k===r?'ici':''} ${etat(l)}" x="${x}" y="${-y+.25}"${t}>${n}</text>`}).join('')+'</svg>';
+}
+function regard(){
+  const g=$('moi');if(!g||!vue)return;const l=MAISON[vue.ver].lieux[vue.lieu];
+  if(fiche||vue.lieu!==r){g.innerHTML='';return}
+  const h=(yaw+l.cap+10)*R,[x,y]=l.pos,p=o=>`${x-Math.cos(h+o)*3.4},${-(y+Math.sin(h+o)*3.4)}`;
+  g.innerHTML=`<path class="cone" d="M${x},${-y} L${p(-.5)} A3.4,3.4 0 0 1 ${p(.5)}Z"/><circle class="pt" cx="${x}" cy="${-y}" r=".5"/>`;
+}
+function cadre(p){const X=p.map(a=>a[0]),Y=p.map(a=>-a[1]),x=Math.min(...X),y=Math.min(...Y);return[x,y,Math.max(...X)-x,Math.max(...Y)-y]}
+function dessinBleu(ver,k){
+  const M=MAISON[ver].lieux,c=cadre(Object.values(M).flatMap(l=>l.pol)),m=.3;
+  return`<svg viewBox="${c[0]-m} ${c[1]-m} ${c[2]+2*m} ${c[3]+2*m}" aria-hidden="true">${Object.values(M).map(l=>`<polygon class="fond" points="${ptsv(l.pol)}"/>`).join('')}<polygon class="la" points="${ptsv(M[k].pol)}"/></svg>`;
+}
 
 function ui(){
-  $('epochs').innerHTML=EP.map(([k,l])=>`<button data-e="${k}" aria-pressed="${k===e}">${l}</button>`).join('');
-  $('places').innerHTML=POINTS.filter(q=>q.images[e]).map(q=>`<button data-p="${q.id}" aria-pressed="${q===p}">${q.nom}</button>`).join('');
-  for(const i of['places','epochs']){const b=$(i),on=b.querySelector('[aria-pressed=true]');if(on)b.scrollLeft=on.offsetLeft-b.offsetLeft-60}
-  $('spots').innerHTML=Object.keys(p.vers).filter(k=>byId[k]?.images[e]).map(k=>`<button data-porte="${k}">${byId[k].nom}</button>`).join('');
-  $('comparer').hidden=!peut();
-  $('titre').textContent=NOM[e];$('note').textContent=NOTE[e];
+  S=L[r].img?sorties(e,r):[];
+  $('versions').innerHTML=Object.entries(MAISON).map(([k,m])=>`<button data-v="${k}" aria-pressed="${k===e}">${esc(m.nom)}</button>`).join('');
+  const on=$('versions').querySelector('[aria-pressed=true]');$('versions').scrollLeft=on.offsetLeft-$('versions').offsetLeft-40;
+  $('portes').innerHTML=S.map((s,i)=>{const l=L[s.vers];return`<button data-porte="${i}" class="${l.img?'':'av'}" hidden>${esc(l.nom)}${l.img?'':l.fixe?', en image':', à venir'}</button>`}).join('');
+  const B=[],ent=Object.entries(L);
+  for(const[k,l]of ent)if(l.img)l.vues.forEach((w,i)=>B.push([k,i,w.n,`<img src="vig/${w.t}" alt="" width="320" height="200">`]));
+  for(const[k,l]of ent)if(!l.img&&l.fixe)B.push([k,0,l.nom,`<img src="vig/${l.fixe}" alt="" width="320" height="200"><em>Image</em>`]);
+  for(const[k,l]of ent)if(!l.img&&!l.fixe){const c=cadre(l.pol);B.push([k,0,l.nom,`<svg viewBox="${c.join(' ')}" aria-hidden="true"><polygon points="${ptsv(l.pol)}"/></svg><em>À venir</em>`])}
+  $('bande').innerHTML=B.map(([k,i,n,x])=>`<button data-l="${k}" data-n="${i}" aria-current="${k===r&&i===nv}"><i>${x}</i><span>${esc(n)}</span></button>`).join('');
+  const b=$('bande'),c=b.querySelector('[aria-current=true]');if(c)b.scrollTo({left:c.offsetLeft-b.clientWidth/2+c.clientWidth/2,behavior:still||!vue?'auto':'smooth'});
+  $('titre').firstElementChild.textContent=L[r].nom;
+  $('titre').lastElementChild.textContent=L[r].img?NOTE[e]:L[r].fixe?'Une image, avant la visite à 360°.':'Cette pièce ouvre bientôt. Reviens la voir.';
+  document.body.classList.toggle('enfiche',fiche);$('comparer').hidden=fiche||!(memePoint()||((e==='aujourdhui'||e==='hier')&&rival()));
+  dessiner();regard();dirty=true;
 }
-document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
-  if(b.dataset.porte)go(byId[b.dataset.porte],e,{porte:true});
-  else if(b.dataset.p){const q=byId[b.dataset.p];if(q!==p)go(q,e,{face:q.start});else{yaw=q.start;pitch=-4;dirty=true}}
-  else if(b.dataset.e)version(b.dataset.e);
-  if(b.dataset.porte||b.dataset.p||b.dataset.e)v.focus({preventScroll:true})});
-// La porte devant soi : celle qui est la plus proche du centre du regard.
-const devant=()=>Object.keys(p.vers).filter(k=>byId[k]?.images[e]).sort((a,b)=>Math.abs(wrap(p.vers[a].angle-yaw))-Math.abs(wrap(p.vers[b].angle-yaw)))[0];
 
+/* Commandes */
+const devant=()=>[...S].sort((a,b)=>Math.abs(wrap(a.ang-yaw))+(L[a.vers].img?0:8)-Math.abs(wrap(b.ang-yaw))-(L[b.vers].img?0:8))[0];
+const revenir=()=>{const q=passe.pop();if(q)aller(q[1],{ver:q[0],retour:true});else if(fiche)aller(premier(e),{retour:true})};
+const petit=()=>$('plan').classList.contains('grand');
+const plan=on=>{$('plan').classList.toggle('grand',on);$('agr').setAttribute('aria-expanded',on);$('agr').setAttribute('aria-label',on?'Réduire le plan':'Agrandir le plan')};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-v],[data-l],[data-porte],#comparer,#retour,#agr');
+  if(!b){if(petit()&&!ev.target.closest('#plan'))plan(false);return}
+  if(b.id==='agr')return plan(!petit());
+  moved=true;
+  if(b.id==='comparer')comparer();else if(b.id==='retour')fiche&&vue?aller(vue.lieu,{ver:vue.ver,retour:true}):aller('patio');
+  else if(b.dataset.v)version(b.dataset.v);
+  else if(b.dataset.porte){const s=S[b.dataset.porte];aller(s.vers,{porte:s.ang})}
+  else{plan(false);aller(b.dataset.l,{n:+(b.dataset.n||0)})}
+  v.focus({preventScroll:true})});
+$('dessin').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.dataset.l){ev.preventDefault();aller(ev.target.dataset.l)}});
+const co=$('cote');
+co.addEventListener('pointerdown',ev=>{ev.stopPropagation();tire=true;co.setPointerCapture(ev.pointerId)});
+co.addEventListener('pointermove',ev=>{if(tire){ev.stopPropagation();coupe((ev.clientX-v.getBoundingClientRect().left)/v.clientWidth)}});
+for(const x of['pointerup','pointercancel'])co.addEventListener(x,()=>tire=false);
+co.addEventListener('keydown',ev=>{const k={ArrowLeft:-.04,ArrowRight:.04}[ev.key];if(k){ev.preventDefault();ev.stopPropagation();tire=true;coupe(cut+k);tire=false}});
 const pt=new Map;let pinch=0;
-const clamp=()=>{pitch=Math.max(-85,Math.min(85,pitch));fov=Math.max(35,Math.min(95,fov));dirty=true};
-v.addEventListener('pointerdown',ev=>{if(ev.target===co)return;v.setPointerCapture(ev.pointerId);pt.set(ev.pointerId,[ev.clientX,ev.clientY]);pinch=0;vy=0;moved=true});
-v.addEventListener('pointermove',ev=>{const o=pt.get(ev.pointerId);if(!o)return;const k=fov/innerHeight;
+const clamp=()=>{pitch=Math.max(-75,Math.min(75,pitch));z=Math.max(.35,Math.min(1.35,z));dirty=true};
+v.addEventListener('pointerdown',ev=>{if(fiche||ev.target.closest('button,#plan'))return;v.setPointerCapture(ev.pointerId);pt.set(ev.pointerId,[ev.clientX,ev.clientY]);pinch=0;vy=0;moved=true;$('aide').style.opacity=0});
+v.addEventListener('pointermove',ev=>{const o=pt.get(ev.pointerId);if(!o)return;const k=150*z/Math.max(v.clientWidth,v.clientHeight);
   if(pt.size===1){vy=-(ev.clientX-o[0])*k;yaw+=vy;pitch+=(ev.clientY-o[1])*k}
   pt.set(ev.pointerId,[ev.clientX,ev.clientY]);
-  if(pt.size===2){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)fov*=pinch/d;pinch=d}
+  if(pt.size===2){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)z*=pinch/d;pinch=d}
   clamp()});
 for(const x of['pointerup','pointercancel'])v.addEventListener(x,ev=>{pt.delete(ev.pointerId);pinch=0});
-v.addEventListener('wheel',ev=>{ev.preventDefault();fov*=1+Math.sign(ev.deltaY)*.06;clamp()},{passive:false});
+v.addEventListener('wheel',ev=>{if(fiche)return;ev.preventDefault();z*=1+Math.sign(ev.deltaY)*.06;clamp()},{passive:false});
 const tenu=new Set;
 addEventListener('keydown',ev=>{
   if(ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key;
   if(k==='ArrowLeft'||k==='ArrowRight')tenu.add(k);
-  else if(k==='ArrowUp'){if(!ev.repeat){const d=devant();if(d)go(byId[d],e,{porte:true})}}
-  else if(k==='ArrowDown'){if(!ev.repeat){let q;while(passe.length&&(!(q=byId[passe.pop()]).images[e]||q===p))q=null;if(q)go(q,e,{retour:true})}}
-  else if(k==='+'||k==='=')fov-=6;else if(k==='-')fov+=6;else return;
+  else if(k==='ArrowUp'){if(!ev.repeat&&!fiche&&!marche){const s=devant();if(s)aller(s.vers,{porte:s.ang})}}
+  else if(k==='ArrowDown'||k==='Escape'){if(cmp)comparerOn(false);else if(petit())plan(false);else if(!ev.repeat)revenir()}
+  else if(k==='+'||k==='=')z*=.92;else if(k==='-')z*=1.08;else return;
   ev.preventDefault();moved=true;clamp()});
 addEventListener('keyup',ev=>tenu.delete(ev.key));addEventListener('blur',()=>tenu.clear());
 new ResizeObserver(()=>dirty=true).observe(v);
-let last=0;
-function frame(now){
-  const dt=Math.min(60,now-last);last=now;
-  if(tenu.size){yaw+=((tenu.has('ArrowRight')?1:0)-(tenu.has('ArrowLeft')?1:0))*dt*.075;dirty=true}
-  if(marche){const x=Math.min(1,(now-marche.t0)/marche.d),k=ease(Math.max(0,x));if(marche.dy)yaw=marche.y0+marche.dy*Math.min(1,k*1.6);pitch=marche.p0+(marche.p1-marche.p0)*k;fov=marche.f0+(marche.f1-marche.f0)*k;if(x>=1)marche=null;dirty=true}
-  else if(!pt.size&&Math.abs(vy)>.01&&!still){yaw+=vy;vy*=.93;dirty=true}
-  if(!moved&&!still&&mix>=1&&!marche){yaw+=dt*.003;dirty=true}
-  if(mix<1){mix=Math.min(1,mix+dt/650);dirty=true}
-  if(dirty){dirty=false;
-    const w=v.clientWidth,h=v.clientHeight,r=Math.min(devicePixelRatio||1,2),W=Math.round(w*r),H=Math.round(h*r);
-    if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
-    const a=w/h,z=f=>{const x=Math.tan(f*R/2)*Math.min(a,1.9);return[x,x/a]},[sx,sy]=z(fov);
-    gl.viewport(0,0,W,H);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,ta);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tb);
-    gl.uniform2f(U.s,sx,sy);gl.uniform2f(U.sa,...(cmp?[sx,sy]:z(Math.max(30,fovA-12*mix))));
-    gl.uniform1f(U.y,yaw*R);gl.uniform1f(U.ya,(yaw+yawA)*R);gl.uniform1f(U.p,pitch*R);gl.uniform1f(U.m,ease(mix));gl.uniform1f(U.d,cmp?cut*2-1:-2);
-    gl.drawArrays(gl.TRIANGLES,0,3);
-    const dv=devant();
-    for(const b of $('spots').children){
-      const g=p.vers[b.dataset.porte],d=(g.angle-yaw)*R,l=(g.haut??-14)*R,x=Math.cos(l)*Math.sin(d),y=Math.sin(l),q=Math.cos(l)*Math.cos(d),c=Math.cos(pitch*R),s=Math.sin(pitch*R),Y=y*c-q*s,Z=q*c+y*s;
-      const X=x/Z/sx,V=Y/Z/sy,ok=Z>.05&&Math.abs(X)<1.1&&Math.abs(V)<1.1&&!(marche&&marche.dy);b.hidden=!ok;b.classList.toggle('cible',b.dataset.porte===dv);
-      if(ok)b.style.transform=`translate(${(X+1)*w/2}px,${(1-V)*h/2}px) translate(-50%,-50%)`;
-    }
-  }
-  requestAnimationFrame(frame);
-}
-ui();go(p,e).then(()=>{if(Q.get('comparer')&&peut())comparer()});requestAnimationFrame(frame);v.focus({preventScroll:true});
-}
+ui();demarrer();
+aller(r,{retour:true}).then(()=>{if(Q.get('comparer'))comparer()});v.focus({preventScroll:true});
 }
