@@ -1,3 +1,4 @@
+const V=p=>window.VER?.[p]?p+'?v='+VER[p]:p;
 {
 const $=i=>document.getElementById(i),R=Math.PI/180,cv=$('c'),v=$('view'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const NOTE={hier:'Imaginée bien entretenue, sans photo d’époque.',aujourdhui:'D’après les plans de 2015 et les photos.',A:'Réparer, sans rien percer.',B:'Une maison prête pour janvier comme pour août.',C:'Une aile neuve pour réunir tout le monde.'};
@@ -48,14 +49,14 @@ let ta=mk(),tb=mk(),yawA=0;
 const max=gl.getParameter(gl.MAX_TEXTURE_SIZE),tel=max<6144||matchMedia('(pointer:coarse)').matches;
 const fill=(t,im)=>{let src=im;if(im.naturalWidth>max){src=document.createElement('canvas');src.width=max;src.height=max/2;src.getContext('2d').drawImage(im,0,0,max,max/2)}gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src)};
 const lis=async s=>{const i=new Image;i.src=s;await i.decode();return i};
-const fine=(f,t,ok)=>{if(!tel)lis('img/'+f).then(i=>{if(ok()){fill(t(),i);dirty=true}}).catch(()=>{})};
+const fine=(f,t,ok)=>{if(!tel)lis(V('img/'+f)).then(i=>{if(ok()){fill(t(),i);dirty=true}}).catch(()=>{})};
 const wait=ms=>new Promise(k=>setTimeout(k,ms));
 montrerVue=async(ver,lieu,{y,p=0,porte,garde}={})=>{
   const n=++busy,l=MAISON[ver].lieux[lieu],t=setTimeout(()=>$('load').hidden=false,900);
   $('load').textContent='Chargement de la vue…';
   if(porte!=null&&!still&&!fiche)marche={t0:performance.now(),d:480,y0:yaw,dy:wrap(porte-yaw),p0:pitch,p1:0,z0:z,z1:.8};
   try{
-    const[im]=await Promise.all([lis('tel/'+l.img),wait(marche?480:0)]);if(n!==busy)return false;
+    const[im]=await Promise.all([lis(V('tel/'+l.img)),wait(marche?480:0)]);if(n!==busy)return false;
     [ta,tb]=[tb,ta];fill(tb,im);zA=z;pA=pitch;const ny=garde?yaw:y;yawA=yaw-ny;yaw=ny;vy=0;
     if(!garde)pitch=p;mix=still||!vue?1:0;marche=null;
     if(!garde){z=1;if(!still)marche={t0:performance.now(),d:1000,y0:yaw,dy:0,p0:p,p1:p,z0:1.14,z1:1}}
@@ -64,7 +65,7 @@ montrerVue=async(ver,lieu,{y,p=0,porte,garde}={})=>{
   }catch{if(n===busy){marche=null;$('load').textContent='Cette vue n’a pas pu être chargée. Choisis-la à nouveau.';$('load').hidden=false}return false}
   finally{clearTimeout(t);dirty=true}
 };
-charger=async()=>{const n=busy,f=MAISON.aujourdhui.lieux[r].img,im=await lis('tel/'+f);if(n!==busy)return false;mix=1;fill(ta,im);yawA=0;fine(f,()=>ta,()=>n===busy&&cmp);return true};
+charger=async()=>{const n=busy,f=MAISON.aujourdhui.lieux[r].img,im=await lis(V('tel/'+f));if(n!==busy)return false;mix=1;fill(ta,im);yawA=0;fine(f,()=>ta,()=>n===busy&&cmp);return true};
 const demi=()=>{const a=v.clientWidth/v.clientHeight;let x=1.3,y=x/a;if(y>1.12){y=1.12;x=y*a}return[x,y]};
 let last=0;
 demarrer=()=>requestAnimationFrame(function frame(now){
@@ -105,13 +106,13 @@ async function aller(lieu,{ver=e,n=0,porte,retour,garde}={}){
   }else{
     busy++;marche=null;fiche=true;$('load').hidden=true;
     const f=$('fiche');f.hidden=true;
-    f.innerHTML=(l.fixe?`<img src="fixe/${l.fixe}" alt="${esc(l.nom)}">`:`<div class="bleu">${dessinBleu(ver,lieu)}</div>`)+`<button id="retour">${vue?'Revenir : '+esc(MAISON[vue.ver].lieux[vue.lieu].nom).toLowerCase():'Voir le patio'}</button>`;
+    f.innerHTML=(l.fixe?`<img src="${V(`fixe/${l.fixe}`)}" alt="${esc(l.nom)}">`:`<div class="bleu">${dessinBleu(ver,lieu)}</div>`)+`<button id="retour">${vue?'Revenir : '+esc(MAISON[vue.ver].lieux[vue.lieu].nom).toLowerCase():'Voir le patio'}</button>`;
     f.hidden=false;
   }
   if(!retour&&(lieu!==r||ver!==e))passe.push([e,r]);
   e=ver;L=MAISON[e].lieux;r=lieu;nv=n;ui();
   history.replaceState(null,'',`?p=${r}&e=${e}`);
-  if(l.img&&!navigator.connection?.saveData)for(const s of S){const k=L[s.vers].img;if(k)fetch('tel/'+k,{priority:'low'}).catch(()=>{})}
+  if(l.img&&!navigator.connection?.saveData)for(const s of S){const k=L[s.vers].img;if(k)fetch(V('tel/'+k),{priority:'low'}).catch(()=>{})}
 }
 function version(ne){
   if(ne===e)return;
@@ -166,8 +167,8 @@ function ui(){
   const on=$('versions').querySelector('[aria-pressed=true]');$('versions').scrollLeft=on.offsetLeft-$('versions').offsetLeft-40;
   $('portes').innerHTML=S.map((s,i)=>{const l=L[s.vers];return`<button data-porte="${i}" class="${l.img?'':'av'}" hidden>${esc(l.nom)}${l.img?'':l.fixe?', en image':', à venir'}</button>`}).join('');
   const B=[],ent=Object.entries(L);
-  for(const[k,l]of ent)if(l.img)l.vues.forEach((w,i)=>B.push([k,i,w.n,`<img src="vig/${w.t}" alt="" width="320" height="200">`]));
-  for(const[k,l]of ent)if(!l.img&&l.fixe)B.push([k,0,l.nom,`<img src="vig/${l.fixe}" alt="" width="320" height="200"><em>Image</em>`]);
+  for(const[k,l]of ent)if(l.img)l.vues.forEach((w,i)=>B.push([k,i,w.n,`<img src="${V(`vig/${w.t}`)}" alt="" width="320" height="200">`]));
+  for(const[k,l]of ent)if(!l.img&&l.fixe)B.push([k,0,l.nom,`<img src="${V(`vig/${l.fixe}`)}" alt="" width="320" height="200"><em>Image</em>`]);
   for(const[k,l]of ent)if(!l.img&&!l.fixe){const c=cadre(l.pol);B.push([k,0,l.nom,`<svg viewBox="${c.join(' ')}" aria-hidden="true"><polygon points="${ptsv(l.pol)}"/></svg><em>À venir</em>`])}
   $('bande').innerHTML=B.map(([k,i,n,x])=>`<button data-l="${k}" data-n="${i}" aria-current="${k===r&&i===nv}"><i>${x}</i><span>${esc(n)}</span></button>`).join('');
   const b=$('bande'),c=b.querySelector('[aria-current=true]');if(c)b.scrollTo({left:c.offsetLeft-b.clientWidth/2+c.clientWidth/2,behavior:still||!vue?'auto':'smooth'});
@@ -209,7 +210,7 @@ for(const x of['pointerup','pointercancel'])v.addEventListener(x,ev=>{pt.delete(
 v.addEventListener('wheel',ev=>{if(fiche)return;ev.preventDefault();z*=1+Math.sign(ev.deltaY)*.06;clamp()},{passive:false});
 const tenu=new Set;
 addEventListener('keydown',ev=>{
-  if(ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key;
+  if(ev.ctrlKey||ev.metaKey||ev.altKey||scrollY>innerHeight/3)return;const k=ev.key;
   if(k==='ArrowLeft'||k==='ArrowRight')tenu.add(k);
   else if(k==='ArrowUp'){if(!ev.repeat&&!fiche&&!marche){const s=devant();if(s)aller(s.vers,{porte:s.ang})}}
   else if(k==='ArrowDown'||k==='Escape'){if(cmp)comparerOn(false);else if(petit())plan(false);else if(!ev.repeat)revenir()}

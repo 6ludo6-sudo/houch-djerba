@@ -1,15 +1,9 @@
-@font-face{font-family:Marcellus;src:url(../fonts/marcellus.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Figtree;src:url(../fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-:root{color-scheme:light;--bleu:#0b5f9e;--chaux:#f7f6f3;--encre:#16293a;--trait:#cfccc4}
-*{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%}
-body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--chaux);color:var(--encre);font:16px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+#ecran{height:100vh;height:100dvh;min-height:480px;display:flex;flex-direction:column;font:16px/1.4 Figtree,system-ui,sans-serif}
 button{font:600 15px/1.2 Figtree,system-ui,sans-serif;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid #e08a2c;outline-offset:2px}
 #view:focus-visible{outline:none}
-header{display:flex;align-items:center;gap:24px;padding:8px 20px;flex:none}
-.acc{font:400 27px/1 Marcellus,Georgia,serif;text-decoration:none;color:inherit;padding:8px 0}
+header{display:flex;align-items:center;gap:16px;padding:0 20px 8px;flex:none}
 .rang{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
 .rang button{flex:none;min-height:44px;padding:8px 15px;background:none;border:0;border-radius:4px}
 .rang button:hover{background:#e7e5df}
@@ -21,7 +15,7 @@ header{display:flex;align-items:center;gap:24px;padding:8px 20px;flex:none}
 #view:active{cursor:grabbing}
 canvas{position:absolute;width:100%;height:100%;display:block}
 #titre{position:absolute;left:20px;bottom:20px;background:var(--chaux);padding:14px 22px 15px;border-radius:4px;text-wrap:balance;max-width:min(400px,calc(100% - 40px));pointer-events:none}
-h1{font:400 32px/1.05 Marcellus,Georgia,serif;margin:0}
+#titre h1{font:400 32px/1.05 Marcellus,Georgia,serif;margin:0}
 #titre p{margin:5px 0 0}
 #aide{position:absolute;left:20px;top:16px;margin:0;background:var(--chaux);border-radius:4px;padding:9px 14px;font-size:14px;pointer-events:none;transition:opacity .6s}
 kbd{font:600 13px Figtree,sans-serif;border:1px solid #b9ad97;border-radius:3px;padding:1px 6px;margin:0 3px 0 0}
@@ -77,12 +71,11 @@ kbd:not(:first-child){margin-left:10px}kbd:nth-child(2){margin-left:0}
 #bande svg{width:100%;height:100%;padding:12px}
 #bande svg polygon{fill:#ffffff1f;stroke:#fff;stroke-width:.14}
 
-@media(max-width:760px){
+@media(max-width:799px){
 header{flex-wrap:wrap;gap:0 10px;padding:4px 14px 6px}
-.acc{flex:1;font-size:25px}.rang{order:3;flex:0 0 100%;margin:0 -14px;padding:0 14px;width:100vw;flex-basis:100vw}
 #comparer{padding:8px 14px}
 #aide{display:none}
-#titre{left:12px;bottom:12px;padding:9px 14px 10px;max-width:calc(100% - 24px)}h1{font-size:23px}#titre p{font-size:14px;margin-top:3px}
+#titre{left:12px;bottom:12px;padding:9px 14px 10px;max-width:calc(100% - 24px)}#titre h1{font-size:23px}#titre p{font-size:14px;margin-top:3px}
 #plan{right:12px;top:12px;bottom:auto;width:118px;padding:6px;transition:width .25s}
 #agr{display:block;position:absolute;inset:0;z-index:1;width:100%;background:none;border:0}
 #plan:not(.grand) .nom{display:none}

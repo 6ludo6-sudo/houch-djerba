@@ -1,3 +1,5 @@
+window.VER={"img/ombre_2035-2000.jpg":"3220f43a","img/ombre_2035-900.jpg":"2d754538","img/ombre_2050-2000.jpg":"de6d0e73","img/ombre_2050-900.jpg":"9a0780cf","img/sec_2035-2000.jpg":"a467750c","img/sec_2035-900.jpg":"cc36a464","img/sec_2050-2000.jpg":"34212a2c","img/sec_2050-900.jpg":"92e6f141","img/verger_2027-2000.jpg":"1f21f491","img/verger_2027-900.jpg":"e4bdf435","img/verger_2035-2000.jpg":"cfafa373","img/verger_2035-900.jpg":"60caf541","img/verger_2050-2000.jpg":"3069b098","img/verger_2050-900.jpg":"22b0fd48","img/verger_pied-2000.jpg":"fafdf378","img/verger_pied-900.jpg":"eaf924ab"};
+const V=p=>window.VER?.[p]?p+'?v='+VER[p]:p;
 if(document.getElementById('seuil')){
 const img=document.getElementById('nuit'),porte=document.getElementById('porte'),seuil=document.getElementById('seuil');
 // Position de la porte ouverte dans l'image, en fractions de sa largeur et de sa hauteur.
@@ -35,7 +37,7 @@ const DATES={verger:[2027,2035,2050],ombre:[2035,2050],sec:[2035,2050]},NOMS={ve
 const boite=document.querySelector('#pousse .imgs'),an=document.getElementById('an'),reg=document.getElementById('annees'),lire=document.getElementById('lire');
 let calques=[],dates=[],film=0;
 function jardin(j){
-  dates=DATES[j];boite.replaceChildren(...calques=dates.map(d=>{const i=new Image;i.alt=`La maison et ${NOMS[j]} en ${d}, vus du ciel`;i.sizes='100vw';i.srcset=`img/${j}_${d}-900.jpg 900w, img/${j}_${d}-2000.jpg 2000w`;i.src=`img/${j}_${d}-900.jpg`;return i}));
+  dates=DATES[j];boite.replaceChildren(...calques=dates.map(d=>{const i=new Image;i.alt=`La maison et ${NOMS[j]} en ${d}, vus du ciel`;i.sizes='100vw';i.srcset=`${V(`img/${j}_${d}-900.jpg`)} 900w, ${V(`img/${j}_${d}-2000.jpg`)} 2000w`;i.src=V(`img/${j}_${d}-900.jpg`);return i}));
   for(const b of document.querySelectorAll('#jardins button'))b.setAttribute('aria-pressed',b.dataset.j===j);
   montrer();
 }
