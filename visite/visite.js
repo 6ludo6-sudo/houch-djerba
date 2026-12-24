@@ -99,8 +99,9 @@ demarrer=()=>requestAnimationFrame(function frame(now){
       const lon=Math.atan2(x,Z),X=2*Math.tan(lon/2)/(bx*z),V=2/(1+Math.cos(lon))*Y/Math.hypot(x,Z)/(by*z),ok=Math.abs(lon)<2&&Math.abs(X)<.97&&Math.abs(V)<1&&!(marche&&marche.dy)&&!fiche;
       b.hidden=!ok;b.classList.toggle('vers',s===dv);
       if(ok){const bw=b.offsetWidth/2+8;let px=Math.max(bw,Math.min(w-bw,(X+1)*w/2)),py=(1-V)*h/2;
+        // Le plan ne cache pas une porte : son étiquette passe juste au-dessus, juste au-dessous, ou à côté.
+        if(!cmp&&px+bw>pl.offsetLeft&&py+24>pl.offsetTop&&py-24<pl.offsetTop+pl.offsetHeight){const ht=pl.offsetTop-30,bs=pl.offsetTop+pl.offsetHeight+30;if(ht>90&&py-ht<130)py=ht;else if(bs-py<130)py=bs;else px=pl.offsetLeft-bw}
         for(const[qx,qy,qw]of po)if(Math.abs(px-qx)<bw+qw&&Math.abs(py-qy)<50)py=qy-52;
-        if(!cmp&&px+bw>pl.offsetLeft&&py+24>pl.offsetTop&&py-24<pl.offsetTop+pl.offsetHeight)px=pl.offsetLeft-bw;
         po.push([px,py,bw]);b.style.transform=`translate(${px}px,${py}px) translate(-50%,-50%)`}}
     regard();
   }
