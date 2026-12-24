@@ -38,7 +38,7 @@ let S=[];
 
 /* Rendu */
 const gl=cv.getContext('webgl',{antialias:false});
-let montrerVue=async()=>false,charger=()=>{},demarrer=()=>{};
+let montrerVue=async()=>false,charger=()=>{},changer=async()=>false,demarrer=()=>{};
 if(!gl){$('load').textContent='Ce navigateur ne peut pas afficher la vue à 360°. Essaie avec Chrome, Edge ou Safari à jour.';$('load').hidden=false}
 else{
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o};
@@ -76,6 +76,8 @@ montrerVue=async(ver,lieu,{y,p=0,champ=1,porte,garde}={})=>{
   finally{clearTimeout(t);dirty=true}
 };
 charger=async()=>{const n=busy,f=MAISON.aujourdhui.lieux[r].img,im=await lis(V('tel/'+f));if(n!==busy)return false;mix=1;fill(ta,im);yawA=0;fine(f,()=>ta,()=>n===busy&&cmp);return true};
+// Pendant une comparaison, on change le projet de droite sans bouger la vue ni le curseur.
+changer=async ver=>{const n=++busy,f=MAISON[ver].lieux[r].img,g=MAISON.aujourdhui.lieux[r].img,im=await lis(V('tel/'+f));if(n!==busy||!cmp)return false;fill(tb,im);vue={ver,lieu:r};fine(f,()=>tb,()=>n===busy);fine(g,()=>ta,()=>n===busy&&cmp);return true};
 const demi=()=>{const a=v.clientWidth/v.clientHeight;let x=1.3,y=x/a;if(y>1.12){y=1.12;x=y*a}return[x,y]};
 let last=0;
 demarrer=()=>requestAnimationFrame(function frame(now){
@@ -128,9 +130,14 @@ async function aller(lieu,{ver=e,n=0,porte,retour,garde}={}){
   history.replaceState(null,'',`?p=${r}&e=${e}`);
   if(l.img&&!navigator.connection?.saveData)for(const s of S){const k=L[s.vers].img;if(k)fetch(V('tel/'+k),{priority:'low'}).catch(()=>{})}
 }
-function version(ne){
+async function version(ne){
   if(ne===e)return;
   const l=MAISON[ne].lieux[r],a=L[r];
+  if(cmp&&ne!=='aujourdhui'&&l?.img&&a.pos.join()===l.pos.join()&&a.cap===l.cap){
+    try{if(!await changer(ne))return}catch{return}
+    e=ne;L=MAISON[e].lieux;nv=0;ui();cote();$('titre').lastElementChild.textContent=AIDE;history.replaceState(null,'',`?p=${r}&e=${e}`);
+    if(cut>.6)glisse([[still?1:700,.5]]);
+    return}
   if(l&&(l.img||l.fixe)){const meme=l.img&&a?.img&&!fiche&&a.pos.join()===l.pos.join()&&a.cap===l.cap;return aller(r,{ver:ne,garde:meme})}
   aller(premier(ne),{ver:ne});
 }
@@ -138,9 +145,10 @@ const memePoint=()=>{const a=MAISON.aujourdhui.lieux[r],b=L[r];return e!=='aujou
 // Depuis aujourd'hui, comparer ouvre le premier projet qui a la même pièce au même endroit.
 const rival=()=>['B','A','C'].find(k=>{const a=L[r],b=MAISON[k]?.lieux[r];return a?.img&&b?.img&&a.pos.join()===b.pos.join()});
 let avant=null,vol=0,venu=null;
+const AIDE='Glisse le curseur. Change de projet en haut.',cote=()=>$('ed').innerHTML=e==='hier'?'<b>Hier</b><span>Époque imaginée</span>':`<b>Projet ${e}</b><span>${esc(LONG[e])}</span>`;
 function comparerOn(on){
   cmp=on;cancelAnimationFrame(vol);$('cmp').hidden=!on;document.body.classList.toggle('compare',on);$('comparer').textContent=on?'Fermer':'Comparer';$('comparer').setAttribute('aria-pressed',on);
-  $('titre').lastElementChild.textContent=on?'Glisse le curseur. Tourne la vue pour regarder autour.':NOTE[e];
+  $('titre').lastElementChild.textContent=on?AIDE:NOTE[e];
   if(!on&&avant){z=avant;avant=null}
   dirty=true}
 async function comparer(){
@@ -149,7 +157,7 @@ async function comparer(){
   venu=null;if(e==='aujourdhui'){const k=rival();if(!k)return;await aller(r,{ver:k,garde:true,retour:true});venu='aujourdhui'}
   if(!memePoint())return;
   try{if(!await charger())return}catch{return}
-  $('ed').innerHTML=e==='hier'?'<b>Hier</b><span>Époque imaginée</span>':`<b>Projet ${e}</b><span>${esc(LONG[e])}</span>`;avant=z;
+  cote();avant=z;
   // On se place là où la pièce se comprend d'un coup, avec un champ large.
   const c=L[r].cmp||[yaw,pitch,1.35];marche=null;vy=0;yaw=c[0];pitch=c[1];z=c[2];
   comparerOn(true);moved=true;coupe(still?.5:.98);

@@ -10,6 +10,20 @@ for(const f of document.querySelectorAll('.ba')){
   c.addEventListener('pointerdown',()=>touche=true);
   f.joue=()=>{if(calme)return;const t0=performance.now();const pas=n=>{if(touche)return;const k=Math.min(1,(n-t0)/3200);pose(50+46*Math.sin(k*2*Math.PI)*(1-k*.25));if(k<1)requestAnimationFrame(pas);else pose(50)};requestAnimationFrame(pas)};
   vu.observe(f);
+  // Le même endroit dans un autre projet : l'image de droite se fond dans la suivante, le curseur reste où il est.
+  const et=f.parentElement.querySelector('.etats');
+  et?.addEventListener('click',async ev=>{
+    const p=ev.target.dataset.p;if(!p)return;touche=true;
+    for(const b of et.children)b.setAttribute('aria-pressed',b===ev.target);
+    const av=f.querySelector(':scope>img'),k=av.getAttribute('src').match(/aa_\w_(\w+)-/)[1],i=av.cloneNode(),s=t=>V(`img/aa_${p}_${k}-${t}.jpg`);
+    i.removeAttribute('loading');i.srcset=`${s(900)} 900w, ${s(2000)} 2000w`;i.src=s(900);
+    try{await i.decode()}catch{return}
+    if(et.querySelector('[aria-pressed=true]')!==ev.target)return;
+    av.after(i);if(!calme)i.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease'});
+    f.querySelector('.d').textContent='Projet '+p;c.setAttribute('aria-label',c.getAttribute('aria-label').replace(/projet \w/,'projet '+p));
+    const a=et.parentElement.querySelector('a');a.href=a.getAttribute('href').replace(/e=\w/,'e='+p);
+    if(+c.value>40)pose(35);setTimeout(()=>av.remove(),calme?0:620);
+  });
 }
 
 if(document.getElementById('pousse')){
