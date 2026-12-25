@@ -35,7 +35,8 @@ const boite=document.querySelector('#pousse .imgs'),an=document.getElementById('
 let calques=[],dates=[],film=0;
 function jardin(j){
   dates=DATES[j];boite.replaceChildren(...calques=dates.map(d=>{const i=new Image;i.alt=`La maison et ${NOMS[j]} en ${d}, vus du ciel`;i.sizes='100vw';i.srcset=`${V(`img/${j}_${d}-900.jpg`)} 900w, ${V(`img/${j}_${d}-2000.jpg`)} 2000w`;i.src=V(`img/${j}_${d}-900.jpg`);return i}));
-  for(const b of document.querySelectorAll('#jardins button'))b.setAttribute('aria-pressed',b.dataset.j===j);
+  for(const b of document.querySelectorAll('.jardins button'))b.setAttribute('aria-pressed',b.dataset.j===j);
+  for(const a of document.querySelectorAll('.arbres li')){const n=+a.dataset[j];a.classList.toggle('non',!n);a.querySelector('span').textContent=n||'Absent'}
   montrer();
 }
 function montrer(){
@@ -54,7 +55,7 @@ lire.addEventListener('click',async()=>{
   const t0=performance.now();lire.textContent='Arrêter';
   const pas=n=>{const k=Math.min(1,(n-t0)/7000);reg.value=k*1000;montrer();if(k<1)film=requestAnimationFrame(pas);else arrete()};film=requestAnimationFrame(pas);
 });
-document.getElementById('jardins').addEventListener('click',e=>{const j=e.target.dataset.j;if(j){arrete();jardin(j)}});
+for(const t of document.querySelectorAll('.jardins'))t.addEventListener('click',e=>{const j=e.target.dataset.j;if(j){arrete();jardin(j)}});
 new IntersectionObserver((l,o)=>{if(l[0].isIntersecting){o.disconnect();jardin('verger')}},{rootMargin:'800px'}).observe(boite.parentElement);
 }
 
