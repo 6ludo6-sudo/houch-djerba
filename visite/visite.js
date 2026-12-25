@@ -2,6 +2,7 @@ const V=p=>window.VER?.[p]?p+'?v='+VER[p]:p;
 {
 const $=i=>document.getElementById(i),R=Math.PI/180,cv=$('c'),v=$('view'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const NOTE={hier:'Imaginée bien entretenue, sans photo d’époque.',aujourdhui:'D’après les plans de 2015 et les photos.',A:'La maison retrouvée : réparer, sans rien percer.',B:'Vivre toute l’année, en janvier comme en août.',C:'La ghorfa : une aile neuve pour tout le monde.'};
+const note=()=>L[r]?.sup?'Pièce supposée : elle n’a pas été photographiée.':NOTE[e];
 const wrap=a=>((a+180)%360+360)%360-180,ease=x=>x*x*(3-2*x),esc=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`);
 const Q=new URLSearchParams(location.search),ALIAS={C_patio:'patio',C_aile:'aile',C_bassin:'bassin'};
 let e=MAISON[Q.get('e')]?Q.get('e'):'aujourdhui',L=MAISON[e].lieux;
@@ -148,7 +149,7 @@ let avant=null,vol=0,venu=null;
 const AIDE='Glisse le curseur. Change de projet en haut.',cote=()=>$('ed').innerHTML=e==='hier'?'<b>Hier</b><span>Époque imaginée</span>':`<b>Projet ${e}</b><span>${esc(LONG[e])}</span>`;
 function comparerOn(on){
   cmp=on;cancelAnimationFrame(vol);$('cmp').hidden=!on;document.body.classList.toggle('compare',on);$('comparer').textContent=on?'Fermer':'Comparer';$('comparer').setAttribute('aria-pressed',on);
-  $('titre').lastElementChild.textContent=on?AIDE:NOTE[e];
+  $('titre').lastElementChild.textContent=on?AIDE:note();
   if(!on&&avant){z=avant;avant=null}
   dirty=true}
 async function comparer(){
@@ -172,7 +173,7 @@ function coupe(x){cut=Math.max(.02,Math.min(.98,x));$('cote').style.left=cut*100
 /* Plan : x va vers le sud, y vers l'est. L'est est en haut, l'entrée à droite. */
 const MURS=[[0,0],[15.08,0],[15.25,10.34],[11.94,10.34],[11.94,17.3],[8.63,17.3],[8.63,13],[-.16,13]],ptsv=p=>p.map(([x,y])=>`${x},${-y}`).join(' ');
 const centre=p=>{let a=0,x=0,y=0;p.forEach(([x0,y0],i)=>{const[x1,y1]=p[(i+1)%p.length],k=x0*y1-x1*y0;a+=k;x+=(x0+x1)*k;y+=(y0+y1)*k});return[x/3/a,y/3/a]};
-const COURT={porte_bleue:'Dehors',entree:'Entrée',patio:'Patio',salon:'Salon',chambre1:'Chambre 1',chambre2:'Ch. 2',chambre0:'Petite',cuisine:'Cuisine',eau:'Eau',aile:'Aile neuve',bassin:'Bassin',ghorfa:'Ghorfa',galerie:'Galerie'};
+const COURT={porte_bleue:'Dehors',entree:'Entrée',patio:'Patio',salon:'Salon',chambre1:'Chambre 1',chambre2:'Ch. 2',chambre0:'Petite',cuisine:'Cuisine',eau:'Eau',eau_chambre2:'Eau 2',eau_suite:'Eau',aile:'Aile neuve',bassin:'Bassin',ghorfa:'Ghorfa',galerie:'Galerie'};
 const etat=l=>l.img?'':l.fixe?'fixe':'av';
 function dessiner(){
   const c=e==='C',box=c?[-10.4,-17.8,31.7,29.7]:[-.9,-17.8,22,18.4];
@@ -203,7 +204,7 @@ function ui(){
   $('bande').innerHTML=B.map(([k,i,n,x])=>`<button data-l="${k}" data-n="${i}" aria-current="${k===r&&i===nv}"><i>${x}</i><span>${esc(n)}</span></button>`).join('')+(av.length?`<p>Bientôt : ${esc(av.join(', '))}.</p>`:'');
   const b=$('bande'),c=b.querySelector('[aria-current=true]');if(c)b.scrollTo({left:c.offsetLeft-b.clientWidth/2+c.clientWidth/2,behavior:still||!vue?'auto':'smooth'});
   $('titre').firstElementChild.textContent=L[r].nom;
-  $('titre').lastElementChild.textContent=L[r].img?NOTE[e]:'Une image, avant la visite à 360°.';
+  $('titre').lastElementChild.textContent=L[r].img?note():'Une image, avant la visite à 360°.';
   document.body.classList.toggle('enfiche',fiche);$('comparer').hidden=fiche||!(memePoint()||(e==='aujourdhui'&&rival()));
   for(const b of $('aide').children)if(b.dataset.k==='h')b.hidden=!S.length;else if(b.dataset.k==='b')b.hidden=!passe.length;
   dessiner();regard();dirty=true;
